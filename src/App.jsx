@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Activity, Apple, Bell, Camera, Check, ChevronRight, CircleHelp, Clock3,
+  Activity, Apple, Bell, Bot, Camera, Check, ChevronRight, CircleHelp, Clock3,
   Coffee, Flame, Home, Leaf, LogIn, LogOut, Menu, MoreHorizontal, Plus, Salad, Search,
   Settings as SettingsIcon, Soup, Target, TrendingUp, Utensils, X, Zap,
   Pencil, Trash2, Save, CalendarDays, Droplets, RotateCcw
@@ -8,11 +8,13 @@ import {
 import { useSnapIt } from './context/SnapItContext.jsx';
 import AuthModal from './components/AuthModal.jsx';
 import FoodScanner from './components/FoodScanner.jsx';
+import NutritionCoach from './components/NutritionCoach.jsx';
 
 const navItems = [
   { label: 'Dashboard', icon: Home },
   { label: 'My Meals', icon: Utensils },
   { label: 'Food Scanner', icon: Camera },
+  { label: 'AI Coach', icon: Bot },
   { label: 'Nutrition', icon: Activity },
 ];
 const categories = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
@@ -215,8 +217,9 @@ function App() {
   const {
     meals, addMeal, updateMeal, deleteMeal,
     goals, updateGoals, settings, updateSettings, resetData,
-    scans, user, isAuthenticated, backendStatus, aiStatus,
+    scans, coachMessages, user, isAuthenticated, backendStatus, aiStatus,
     login, register, logout, recognizeFood, estimateNutrition, saveScanAsMeal,
+    sendCoachMessage, clearCoachHistory,
   } = useSnapIt();
 
   const [active, setActive] = useState('Dashboard');
@@ -345,6 +348,7 @@ function App() {
               <span>{label}</span>
               {label === 'My Meals' && <span className="nav-count">{meals.length}</span>}
               {label === 'Food Scanner' && <span className="nav-count ai-count">AI</span>}
+              {label === 'AI Coach' && <span className="nav-count ai-count">CHAT</span>}
             </button>
           ))}
         </nav>
@@ -433,10 +437,12 @@ function App() {
                   ? 'A little progress each day adds up. Here’s your nutrition at a glance.'
                   : active === 'Food Scanner'
                   ? 'Recognize foods from photos or describe meals for instant AI nutrition estimation.'
+                  : active === 'AI Coach'
+                  ? 'Chat with your AI nutritionist for meal combinations matched to your body weight & daily calories.'
                   : `Your ${active.toLowerCase()} overview, all in one place.`}
               </p>
             </div>
-            {active !== 'Settings' && active !== 'Food Scanner' && (
+            {active !== 'Settings' && active !== 'Food Scanner' && active !== 'AI Coach' && (
               <button className="primary-btn" onClick={openAdd}><Plus size={18} /> Log a meal</button>
             )}
           </section>
@@ -560,12 +566,12 @@ function App() {
                 </div>
               </section>
               <section className="tip-banner">
-                <div className="tip-icon"><Leaf size={20} /></div>
+                <div className="tip-icon"><Bot size={20} /></div>
                 <div>
-                  <strong>A small reminder</strong>
-                  <p>Nutrition is about patterns, not perfection. Keep showing up for yourself.</p>
+                  <strong>Need meal combo ideas for your weight &amp; calories?</strong>
+                  <p>Ask the AI Coach for Indian or global food combinations matched to your {goals.weight || 65} kg body weight and {remaining.toLocaleString()} kcal left today.</p>
                 </div>
-                <button onClick={() => notify('Keep going — consistency matters!')}>Got it <Check size={15} /></button>
+                <button onClick={() => setActive('AI Coach')}>Ask AI Coach <ChevronRight size={15} /></button>
               </section>
             </>
           )}
@@ -778,6 +784,38 @@ function App() {
               onRecognize={recognizeFood}
               onEstimateText={estimateNutrition}
               onSaveScan={handleSaveScan}
+              onOpenAuth={() => setAuthOpen(true)}
+              notify={notify}
+            />
+          )}
+
+          {active === 'AI Coach' && (
+            <NutritionCoach
+              goals={goals}
+              totals={totals}
+              isAuthenticated={isAuthenticated}
+              backendReachable={backendStatus.reachable}
+              aiStatus={aiStatus}
+              messages={coachMessages}
+              onSendMessage={sendCoachMessage}
+              onClearHistory={clearCoachHistory}
+              onLogCombo={async (combo) => {
+                await addMeal({
+                  name: combo.title,
+                  category: combo.category || 'Lunch',
+                  date: todayKey(),
+                  time: new Date().toTimeString().slice(0, 5),
+                  detail: (combo.items || []).map((i) => `${i.name} (${i.portion})`).slice(0, 3).join(' · ') || 'AI Coach combo',
+                  calories: combo.calories || 0,
+                  protein: combo.protein || 0,
+                  carbs: combo.carbs || 0,
+                  fat: combo.fat || 0,
+                  fiber: combo.fiber || 0,
+                  sugar: combo.sugar || 0,
+                  sodium: combo.sodium || 0,
+                  source: 'ai-estimate',
+                });
+              }}
               onOpenAuth={() => setAuthOpen(true)}
               notify={notify}
             />

@@ -14,7 +14,11 @@ const {
   findScanById,
   markScanSaved,
   createMeal,
+  listChatMessages,
+  saveChatMessage,
+  clearChatMessages,
 } = require('../services/dataStore');
+const { computeBodyMetrics, chatWithNutritionCoach } = require('../services/nutritionCoach');
 const { getTodayKey } = require('../utils/token');
 
 const getTodayTotals = async (userId) => {
@@ -203,6 +207,86 @@ const saveScanAsMeal = async (req, res, next) => {
   }
 };
 
+const getCoachHistory = async (req, res, next) => {
+  try {
+    const [messages, todayTotals] = await Promise.all([
+      listChatMessages(req.user.id, 40),
+      getTodayTotals(req.user.id),
+    ]);
+    const metrics = computeBodyMetrics(req.user.goals || {}, todayTotals);
+    return res.status(200).json({
+      success: true,
+      metrics,
+      messages,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const sendCoachMessage = async (req, res, next) => {
+  try {
+    const message = String(req.body.message || '').trim();
+    const dietPreference = String(req.body.dietPreference || 'Any').trim();
+    if (message.length < 2) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter a message or question for your AI Nutrition Coach.',
+      });
+    }
+
+    const [history, todayTotals] = await Promise.all([
+      listChatMessages(req.user.id, 12),
+      getTodayTotals(req.user.id),
+    ]);
+
+    const userMsg = await saveChatMessage(req.user.id, {
+      role: 'user',
+      content: message,
+      provider: 'user',
+    });
+
+    const aiResponse = await chatWithNutritionCoach({
+      message,
+      dietPreference,
+      goals: req.user.goals || {},
+      todayTotals,
+      history,
+      userName: req.user.name,
+    });
+
+    const assistantMsg = await saveChatMessage(req.user.id, {
+      role: 'assistant',
+      content: aiResponse.reply,
+      provider: aiResponse.provider,
+      suggestedCombos: aiResponse.suggestedCombos,
+      followUpPrompts: aiResponse.followUpPrompts,
+    });
+
+    return res.status(200).json({
+      success: true,
+      userMessage: userMsg,
+      assistantMessage: assistantMsg,
+      metrics: aiResponse.metrics,
+      provider: aiResponse.provider,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const clearCoachHistory = async (req, res, next) => {
+  try {
+    await clearChatMessages(req.user.id);
+    return res.status(200).json({
+      success: true,
+      message: 'AI Coach conversation cleared.',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getStatus,
   recognizeFood,
@@ -211,4 +295,7 @@ module.exports = {
   searchFoodDb,
   getScanHistory,
   saveScanAsMeal,
+  getCoachHistory,
+  sendCoachMessage,
+  clearCoachHistory,
 };

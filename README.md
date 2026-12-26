@@ -107,7 +107,7 @@ npm run dev
 - `PUT /api/meals/:id` *(protected)* — Update meal
 - `DELETE /api/meals/:id` *(protected)* — Delete meal
 
-### AI Food Recognition & Nutrition Estimation (Phases 4 & 5)
+### AI Food Recognition, Nutrition Estimation & Coach Agent (Phases 4 & 5+)
 - `GET /api/ai/status` — Check active AI provider (`gemini`, `openai`, or `local-nutrition-engine`)
 - `GET /api/ai/foods?q=` — Search built-in USDA/IFCT reference food database
 - `POST /api/ai/recognize` *(protected, multipart `image` + optional `hint`)* — Recognize food items from photo & estimate nutrition
@@ -115,6 +115,9 @@ npm run dev
 - `POST /api/ai/recalculate` *(protected)* — Recalculate totals & insights after portion edits
 - `GET /api/ai/scans` *(protected)* — Retrieve user's scan history
 - `POST /api/ai/scans/:id/save-meal` *(protected)* — Save an analyzed scan directly to the Meals collection
+- `GET /api/ai/coach/history` *(protected)* — Fetch AI Coach chat thread and live body-weight/calorie ratio metrics
+- `POST /api/ai/coach/chat` *(protected)* — Ask the AI Coach for food combinations tailored to body weight, protein g/kg ratio, remaining calories, and diet preference
+- `DELETE /api/ai/coach/history` *(protected)* — Clear AI Coach conversation history
 
 ## Build Production Frontend
 

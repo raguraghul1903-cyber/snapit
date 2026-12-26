@@ -8,6 +8,9 @@ const {
   searchFoodDb,
   getScanHistory,
   saveScanAsMeal,
+  getCoachHistory,
+  sendCoachMessage,
+  clearCoachHistory,
 } = require('../controllers/aiController');
 const { protect } = require('../middlewares/authMiddleware');
 
@@ -37,5 +40,8 @@ router.post('/estimate-nutrition', estimateNutrition);
 router.post('/recalculate', recalculate);
 router.get('/scans', getScanHistory);
 router.post('/scans/:id/save-meal', saveScanAsMeal);
+router.get('/coach/history', getCoachHistory);
+router.post('/coach/chat', sendCoachMessage);
+router.delete('/coach/history', clearCoachHistory);
 
 module.exports = router;

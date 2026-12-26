@@ -5,6 +5,7 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 const Meal = require('../models/Meal');
 const Scan = require('../models/Scan');
+const ChatMessage = require('../models/ChatMessage');
 const { getDbState } = require('../config/db');
 const { defaultGoals, defaultSettings, buildSampleMeals } = require('../utils/token');
 
@@ -16,16 +17,17 @@ const ensureFallbackFile = () => {
   const dir = path.dirname(FALLBACK_FILE);
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
   if (!fs.existsSync(FALLBACK_FILE)) {
-    fs.writeFileSync(FALLBACK_FILE, JSON.stringify({ users: [], meals: [], scans: [] }, null, 2));
+    fs.writeFileSync(FALLBACK_FILE, JSON.stringify({ users: [], meals: [], scans: [], chats: [] }, null, 2));
   }
 };
 
 const readStore = () => {
   ensureFallbackFile();
   try {
-    return JSON.parse(fs.readFileSync(FALLBACK_FILE, 'utf8'));
+    const parsed = JSON.parse(fs.readFileSync(FALLBACK_FILE, 'utf8'));
+    return { users: [], meals: [], scans: [], chats: [], ...parsed };
   } catch {
-    return { users: [], meals: [], scans: [] };
+    return { users: [], meals: [], scans: [], chats: [] };
   }
 };
 
@@ -326,6 +328,53 @@ const markScanSaved = async (userId, scanId, mealId) => {
   return store.scans[idx];
 };
 
+// ---- AI COACH CHAT ----
+const listChatMessages = async (userId, limit = 40) => {
+  if (useMongo()) {
+    const docs = await ChatMessage.find({ user: userId }).sort({ createdAt: 1 }).limit(limit);
+    return docs.map((d) => d.toPublicJSON());
+  }
+  const store = readStore();
+  return store.chats.filter((c) => c.user === userId).slice(-limit);
+};
+
+const saveChatMessage = async (userId, payload) => {
+  const clean = {
+    user: userId,
+    role: payload.role === 'user' ? 'user' : 'assistant',
+    content: String(payload.content || '').slice(0, 4000),
+    provider: payload.provider || 'local-nutrition-coach',
+    suggestedCombos: Array.isArray(payload.suggestedCombos) ? payload.suggestedCombos : [],
+    followUpPrompts: Array.isArray(payload.followUpPrompts) ? payload.followUpPrompts : [],
+  };
+  if (useMongo()) {
+    const doc = await ChatMessage.create(clean);
+    return doc.toPublicJSON();
+  }
+  const store = readStore();
+  const msg = { id: newId(), ...clean, createdAt: new Date().toISOString() };
+  store.chats.push(msg);
+  // Keep latest 80 messages per user in local fallback
+  const userMsgs = store.chats.filter((c) => c.user === userId);
+  if (userMsgs.length > 80) {
+    const dropIds = new Set(userMsgs.slice(0, userMsgs.length - 80).map((m) => m.id));
+    store.chats = store.chats.filter((c) => !dropIds.has(c.id));
+  }
+  writeStore(store);
+  return msg;
+};
+
+const clearChatMessages = async (userId) => {
+  if (useMongo()) {
+    await ChatMessage.deleteMany({ user: userId });
+    return true;
+  }
+  const store = readStore();
+  store.chats = store.chats.filter((c) => c.user !== userId);
+  writeStore(store);
+  return true;
+};
+
 module.exports = {
   findUserByEmail,
   findUserById,
@@ -341,4 +390,7 @@ module.exports = {
   listScansByUser,
   findScanById,
   markScanSaved,
+  listChatMessages,
+  saveChatMessage,
+  clearChatMessages,
 };

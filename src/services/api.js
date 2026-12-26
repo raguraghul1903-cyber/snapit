@@ -91,4 +91,13 @@ export const api = {
       method: 'POST',
       body: payload,
     }),
+
+  // AI Nutrition Coach & Food Combination Agent
+  getCoachHistory: () => request('/ai/coach/history'),
+  sendCoachMessage: (message, dietPreference = 'Any') =>
+    request('/ai/coach/chat', {
+      method: 'POST',
+      body: { message, dietPreference },
+    }),
+  clearCoachHistory: () => request('/ai/coach/history', { method: 'DELETE' }),
 };

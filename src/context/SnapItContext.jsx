@@ -163,11 +163,125 @@ function buildOfflineEstimate(label) {
   };
 }
 
+// Offline client-side Nutrition Coach reply when user is in guest mode or backend is offline
+function buildOfflineCoachReply(message, dietPreference, goals, meals) {
+  const todayStr = today();
+  const todayTotals = meals
+    .filter((m) => m.date === todayStr)
+    .reduce((acc, m) => ({ calories: acc.calories + Number(m.calories || 0), protein: acc.protein + Number(m.protein || 0) }), { calories: 0, protein: 0 });
+  const weightKg = Number(goals?.weight) >= 25 ? Number(goals.weight) : 65;
+  const calGoal = Number(goals?.calories) || 2200;
+  const proGoal = Number(goals?.protein) || Math.round(weightKg * 1.4);
+  const remCal = Math.max(0, Math.round(calGoal - todayTotals.calories));
+  const remPro = Math.max(0, Math.round((proGoal - todayTotals.protein) * 10) / 10);
+  const currentRatio = Math.round((todayTotals.protein / Math.max(weightKg, 1)) * 10) / 10;
+  const isVeg = /veg|vegetarian|paneer|dal/i.test(`${message} ${dietPreference}`);
+
+  const combos = isVeg
+    ? [
+        {
+          id: `local-${makeId()}`,
+          title: 'Paneer tikka, 2 chapatis & broccoli',
+          category: 'Dinner',
+          tags: ['indian', 'vegetarian', 'high-protein'],
+          items: [
+            { name: 'Paneer tikka', portion: '140g' },
+            { name: 'Whole wheat chapati', portion: '2 pieces' },
+            { name: 'Steamed broccoli', portion: '100g' },
+          ],
+          calories: 552,
+          protein: 27.3,
+          carbs: 56.3,
+          fat: 25.2,
+          fiber: 10.2,
+          sugar: 6.4,
+          sodium: 758,
+          whyItFits: `Solid vegetarian protein (${Math.round((27.3 / weightKg) * 100) / 100} g/kg) matched to your ${weightKg} kg target.`,
+        },
+        {
+          id: `local-${makeId()}`,
+          title: 'Greek yogurt, oats & berry bowl',
+          category: 'Breakfast',
+          tags: ['vegetarian', 'high-protein'],
+          items: [
+            { name: 'Cooked oatmeal', portion: '200g' },
+            { name: 'Greek yogurt', portion: '150g' },
+            { name: 'Mixed berries', portion: '80g' },
+          ],
+          calories: 348,
+          protein: 22.5,
+          carbs: 41.4,
+          fat: 11.1,
+          fiber: 7.1,
+          sugar: 12.8,
+          sodium: 155,
+          whyItFits: 'Light, fiber-rich vegetarian option that keeps remaining calories flexible.',
+        },
+      ]
+    : [
+        {
+          id: `local-${makeId()}`,
+          title: 'Grilled chicken, brown rice & greens',
+          category: 'Lunch',
+          tags: ['high-protein', 'balanced'],
+          items: [
+            { name: 'Grilled chicken breast', portion: '160g' },
+            { name: 'Cooked brown rice', portion: '150g' },
+            { name: 'Fresh garden salad', portion: '150g' },
+          ],
+          calories: 531,
+          protein: 56.8,
+          carbs: 48,
+          fat: 10.9,
+          fiber: 5.7,
+          sugar: 4.5,
+          sodium: 297,
+          whyItFits: `Strong lean-protein boost (+${Math.round((56.8 / weightKg) * 100) / 100} g/kg) for ${weightKg} kg body weight.`,
+        },
+        {
+          id: `local-${makeId()}`,
+          title: 'Light dal tadka, 2 chapatis & curd',
+          category: 'Dinner',
+          tags: ['indian', 'vegetarian', 'balanced'],
+          items: [
+            { name: 'Dal tadka', portion: '180g' },
+            { name: 'Whole wheat chapati', portion: '2 pieces' },
+            { name: 'Greek yogurt / curd', portion: '100g' },
+          ],
+          calories: 498,
+          protein: 29.5,
+          carbs: 72.7,
+          fat: 9.8,
+          fiber: 12.5,
+          sugar: 7.4,
+          sodium: 765,
+          whyItFits: 'Balanced Indian evening meal rich in fiber and steady carbs.',
+        },
+      ];
+
+  return {
+    id: makeId(),
+    role: 'assistant',
+    content:
+      `At **${weightKg} kg** (**${goals?.weightGoal || 'Maintain weight'}**), you've logged **${Math.round(todayTotals.calories).toLocaleString()} / ${calGoal.toLocaleString()} kcal** and **${currentRatio} g/kg** protein today. ` +
+      `With **${remCal.toLocaleString()} kcal** and **${remPro} g protein** remaining, here are two smart food combinations *(sign in with backend running for full AI conversation memory & Gemini coaching)*:`,
+    provider: 'local-nutrition-coach',
+    suggestedCombos: combos,
+    followUpPrompts: [
+      'Make it vegetarian and high protein',
+      'Suggest a light Indian dinner combo',
+      'How much protein per kg do I need?',
+    ],
+    createdAt: new Date().toISOString(),
+  };
+}
+
 export function SnapItProvider({ children }) {
   const [data, setData] = useState(loadLocal);
   const [token, setToken] = useState(getStoredToken);
   const [user, setUser] = useState(null);
   const [scans, setScans] = useState([]);
+  const [coachMessages, setCoachMessages] = useState([]);
   const [backendStatus, setBackendStatus] = useState({
     reachable: false,
     dbMode: 'checking',
@@ -219,10 +333,11 @@ export function SnapItProvider({ children }) {
     if (!activeToken) return;
     setSyncing(true);
     try {
-      const [meRes, mealsRes, scansRes] = await Promise.all([
+      const [meRes, mealsRes, scansRes, coachRes] = await Promise.all([
         api.getMe(),
         api.listMeals(),
         api.getScanHistory(15),
+        api.getCoachHistory().catch(() => ({ messages: [] })),
       ]);
       setUser(meRes.user);
       setData({
@@ -231,6 +346,7 @@ export function SnapItProvider({ children }) {
         settings: { ...defaultSettings, ...(meRes.user.settings || {}) },
       });
       setScans(scansRes.scans || []);
+      setCoachMessages(coachRes.messages || []);
     } catch (err) {
       if (err.status === 401) {
         setStoredToken('');
@@ -274,6 +390,7 @@ export function SnapItProvider({ children }) {
     setToken('');
     setUser(null);
     setScans([]);
+    setCoachMessages([]);
     setData(loadLocal());
   }, []);
 
@@ -405,12 +522,40 @@ export function SnapItProvider({ children }) {
     });
   }, [isAuthenticated, backendStatus.reachable, addMeal]);
 
+  const sendCoachMessage = useCallback(async (message, dietPreference = 'Any') => {
+    if (isAuthenticated && backendStatus.reachable) {
+      const res = await api.sendCoachMessage(message, dietPreference);
+      setCoachMessages((old) => [...old, res.userMessage, res.assistantMessage]);
+      return res;
+    }
+    const userMsg = {
+      id: makeId(),
+      role: 'user',
+      content: message,
+      provider: 'user',
+      suggestedCombos: [],
+      followUpPrompts: [],
+      createdAt: new Date().toISOString(),
+    };
+    const assistantMsg = buildOfflineCoachReply(message, dietPreference, data.goals, data.meals);
+    setCoachMessages((old) => [...old, userMsg, assistantMsg]);
+    return { userMessage: userMsg, assistantMessage: assistantMsg };
+  }, [isAuthenticated, backendStatus.reachable, data.goals, data.meals]);
+
+  const clearCoachHistory = useCallback(async () => {
+    if (isAuthenticated && backendStatus.reachable) {
+      await api.clearCoachHistory();
+    }
+    setCoachMessages([]);
+  }, [isAuthenticated, backendStatus.reachable]);
+
   const value = useMemo(
     () => ({
       meals: data.meals,
       goals: data.goals,
       settings: data.settings,
       scans,
+      coachMessages,
       user,
       isAuthenticated,
       backendStatus,
@@ -428,10 +573,13 @@ export function SnapItProvider({ children }) {
       recognizeFood,
       estimateNutrition,
       saveScanAsMeal,
+      sendCoachMessage,
+      clearCoachHistory,
     }),
     [
       data,
       scans,
+      coachMessages,
       user,
       isAuthenticated,
       backendStatus,
@@ -449,6 +597,8 @@ export function SnapItProvider({ children }) {
       recognizeFood,
       estimateNutrition,
       saveScanAsMeal,
+      sendCoachMessage,
+      clearCoachHistory,
     ]
   );
 

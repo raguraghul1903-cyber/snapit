@@ -178,3 +178,79 @@
 @keyframes spin{to{transform:rotate(360deg)}}
 
 @media(max-width:680px){.scan-edit-row{grid-template-columns:1fr}.portion-bar{flex-wrap:wrap}.auth-top-btn{padding:6px 9px;font-size:10px}}
+
+/* AI Nutrition Coach Chat & Food Combination Cards */
+.coach-layout{display:grid;gap:16px}
+.coach-metrics-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.coach-stat{padding:16px;display:flex;align-items:center;gap:12px;min-width:0}
+.coach-stat>div:last-child{display:grid;gap:2px;min-width:0}
+.coach-stat strong{font:800 19px Manrope,sans-serif;letter-spacing:-.5px;color:#243327;line-height:1.2}
+.coach-stat strong small{font:500 10px 'DM Sans',sans-serif;color:#869184}
+.coach-stat .goal-word{font-size:17px}
+.coach-chat-card{display:flex;flex-direction:column;min-height:560px;max-height:74vh;overflow:hidden}
+.coach-header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid #edf0e9;background:#fbfcf9}
+.coach-header-left{display:flex;align-items:center;gap:12px}
+.coach-avatar-lg{width:40px;height:40px;border-radius:12px;background:#285f42;color:#fff;display:grid;place-items:center;flex-shrink:0}
+.coach-header h2{margin:0;font:800 16px Manrope,sans-serif;color:#243327}
+.coach-header p{margin:3px 0 0;font-size:11px;color:#7f8a7d}
+.coach-header-actions{display:flex;align-items:center;gap:8px}
+.coach-diet-bar{display:flex;align-items:center;gap:10px;padding:10px 22px;border-bottom:1px solid #f0f3ed;background:#fff;flex-wrap:wrap}
+.coach-diet-label{font-size:10px;font-weight:700;letter-spacing:.4px;color:#879284;text-transform:uppercase}
+.coach-diet-pills{display:flex;gap:6px;flex-wrap:wrap}
+.coach-diet-pills button{border:1px solid #e4ebe2;background:#fff;color:#627060;font-size:10px;font-weight:600;padding:5px 11px;border-radius:999px;transition:.15s}
+.coach-diet-pills button:hover{background:#f2f6f0}
+.coach-diet-pills button.selected{background:#285f42;border-color:#285f42;color:#fff}
+.coach-guest-bar{margin:12px 22px 0}
+
+.coach-messages{flex:1;overflow-y:auto;padding:20px 22px;display:flex;flex-direction:column;gap:16px;background:#f8faf6}
+.coach-welcome{margin:auto;text-align:center;max-width:560px;padding:28px 14px}
+.coach-welcome-icon{width:56px;height:56px;margin:0 auto 14px;border-radius:16px;background:#e5f2e6;color:#2a6d47;display:grid;place-items:center}
+.coach-welcome h3{margin:0 0 8px;font:800 19px Manrope,sans-serif;color:#243327}
+.coach-welcome p{margin:0 0 20px;font-size:12px;line-height:1.65;color:#6c786a}
+.coach-starter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.coach-starter-grid button{display:flex;align-items:center;gap:7px;text-align:left;padding:11px 13px;border:1px solid #dfe8dd;border-radius:10px;background:#fff;color:#2f5c3e;font-size:11px;font-weight:600;transition:.15s}
+.coach-starter-grid button:hover{background:#edf5ed;border-color:#bcd6bc}
+.coach-starter-grid button svg{flex-shrink:0;color:#3d8958}
+
+.coach-msg{display:flex;align-items:flex-start;gap:10px;max-width:100%}
+.coach-msg.user{justify-content:flex-end}
+.coach-msg-avatar{width:30px;height:30px;border-radius:9px;background:#e4f1e5;color:#2a6c46;display:grid;place-items:center;flex-shrink:0;margin-top:2px}
+.coach-msg-body{display:flex;flex-direction:column;gap:10px;max-width:min(100%,760px);min-width:0}
+.coach-msg.user .coach-msg-body{align-items:flex-end}
+.coach-bubble{padding:12px 15px;border-radius:14px;font-size:12px;line-height:1.6}
+.coach-bubble.user{background:#285f42;color:#fff;border-bottom-right-radius:4px}
+.coach-bubble.assistant{background:#fff;color:#2a372c;border:1px solid #e6ece4;border-bottom-left-radius:4px;box-shadow:0 2px 8px #1f332106}
+.coach-text p{margin:0 0 4px}
+.coach-text p:last-child{margin-bottom:0}
+.coach-spacer{height:6px}
+.coach-msg-meta{display:block;margin-top:8px;font-size:9px;font-weight:600;color:#939e91}
+.typing-bubble{display:flex;align-items:center;gap:8px;color:#526b54}
+
+.combo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.combo-card{background:#fff;border:1px solid #e1eae0;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 2px 8px #1f332106}
+.combo-card-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.combo-ratio-pill{font-size:9px;font-weight:700;padding:3px 7px;border-radius:999px;background:#edf5ed;color:#276b45;white-space:nowrap}
+.combo-card h4{margin:0;font:750 13px Manrope,sans-serif;color:#223125;line-height:1.35}
+.combo-items{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.combo-items li{display:flex;align-items:center;gap:5px;font-size:10.5px;color:#4f5f4e}
+.combo-items li span{color:#8a9588}
+.combo-items li svg{color:#498f61;flex-shrink:0}
+.combo-macros{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:7px;border-radius:8px;background:#f4f7f2;text-align:center;font-size:9px;color:#788477}
+.combo-macros strong{display:block;font-size:11px;color:#2a3a2d}
+.combo-why{margin:0;font-size:10px;line-height:1.5;color:#6c796b;flex:1}
+.combo-log-btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;border:0;border-radius:8px;padding:8px 10px;background:#edf5ed;color:#266944;font-size:11px;font-weight:700;transition:.15s}
+.combo-log-btn:hover:not(:disabled){background:#2f7954;color:#fff}
+.combo-log-btn.logged{background:#e4f2e6;color:#286845;cursor:default}
+
+.followup-chips{display:flex;flex-wrap:wrap;gap:6px}
+.followup-chips button{border:1px solid #dce6da;background:#fff;color:#3d6949;font-size:10px;font-weight:600;padding:6px 10px;border-radius:999px;transition:.15s}
+.followup-chips button:hover{background:#edf5ed}
+
+.coach-error{margin:0 22px 10px}
+.coach-composer{display:flex;align-items:flex-end;gap:10px;padding:14px 22px;border-top:1px solid #e9ede6;background:#fff}
+.coach-composer textarea{flex:1;resize:none;min-height:42px;max-height:110px;border:1px solid #dfe7dd;border-radius:10px;padding:11px 13px;font:12px 'DM Sans',sans-serif;color:#2d3b2f;outline:none;line-height:1.45}
+.coach-composer textarea:focus{border-color:#75a982;box-shadow:0 0 0 3px #dceede}
+.coach-send-btn{height:42px;padding:0 18px;flex-shrink:0}
+
+@media(max-width:950px){.coach-metrics-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.coach-starter-grid{grid-template-columns:1fr}.coach-header{flex-direction:column;align-items:flex-start}.coach-messages,.coach-header,.coach-diet-bar,.coach-composer{padding-left:14px;padding-right:14px}.coach-chat-card{min-height:520px;max-height:none}}
