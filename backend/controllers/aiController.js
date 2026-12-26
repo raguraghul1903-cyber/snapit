@@ -62,6 +62,21 @@ const recognizeFood = async (req, res, next) => {
       todayTotals,
     });
 
+    if (analysis.needsHint) {
+      return res.status(200).json({
+        success: true,
+        needsHint: true,
+        message: 'Could not identify the food without a live AI vision key. Add a short meal hint for accurate nutrition estimates.',
+        scan: {
+          id: null,
+          type: 'image-scan',
+          imageName: req.file.originalname,
+          userHint,
+          ...analysis,
+        },
+      });
+    }
+
     const scan = await createScan(req.user.id, {
       type: 'image-scan',
       imageName: req.file.originalname,
@@ -73,6 +88,7 @@ const recognizeFood = async (req, res, next) => {
 
     return res.status(200).json({
       success: true,
+      needsHint: false,
       message:
         analysis.provider === 'demo-classifier'
           ? 'Food scan analyzed using the local demo classifier and nutrition engine.'

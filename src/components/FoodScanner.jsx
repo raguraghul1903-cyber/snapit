@@ -16,10 +16,10 @@ import {
 
 const PORTION_SCALES = [0.5, 1, 1.5, 2];
 const EXAMPLE_DESCRIPTIONS = [
+  'Biriyani with 2 chicken pieces and raita',
   '2 idli with sambar and coconut chutney',
-  'Chicken biryani with cucumber raita',
   '2 boiled eggs, 1 bowl oatmeal and 1 banana',
-  'Grilled chicken breast, brown rice and salad',
+  'Masala dosa with sambar and coconut chutney',
 ];
 
 const round1 = (n) => Math.round((Number(n) || 0) * 10) / 10;
@@ -117,11 +117,15 @@ export default function FoodScanner({
     try {
       const scan = await onRecognize(file, hint);
       applyResult(scan);
-      notify(
-        scan.provider === 'demo-classifier'
-          ? 'Analyzed with local demo classifier & nutrition engine.'
-          : `Analyzed with ${scan.provider}!`
-      );
+      if (scan.needsHint) {
+        notify('Add a quick meal description below (e.g. "biriyani with 2 chicken pieces") for accurate calories.');
+      } else {
+        notify(
+          scan.provider === 'demo-classifier'
+            ? 'Estimated using the Indian/global nutrition database.'
+            : `Analyzed with ${scan.provider}!`
+        );
+      }
     } catch (err) {
       setError(err.message || 'Unable to analyze this image right now.');
     } finally {
@@ -319,15 +323,33 @@ export default function FoodScanner({
                 </button>
               )}
 
+              {aiStatus?.mode !== 'live' && (
+                <div className="inline-alert warning">
+                  <AlertCircle size={15} />
+                  <div>
+                    <strong>Camera auto-detection needs a Gemini API key:</strong> Until <code>GEMINI_API_KEY</code> is added on Render, type what&apos;s on your plate below (for example: <em>&quot;biriyani with 2 chicken pieces and raita&quot;</em>) so calories and macros match your actual food instead of guessing.
+                  </div>
+                </div>
+              )}
+
               <div className="hint-field">
                 <label>
-                  Optional meal hint (improves portion &amp; local matching accuracy)
+                  {aiStatus?.mode === 'live'
+                    ? 'Optional meal hint (improves portion count accuracy)'
+                    : 'What food is in this photo? (recommended for accurate calories)'}
                   <input
                     value={hint}
                     onChange={(e) => setHint(e.target.value)}
-                    placeholder="e.g. chicken biryani with raita, or 2 idli with sambar"
+                    placeholder="e.g. biriyani with 2 chicken pieces and raita"
                   />
                 </label>
+                <div className="example-chips">
+                  {EXAMPLE_DESCRIPTIONS.map((ex) => (
+                    <button key={ex} type="button" onClick={() => setHint(ex)}>
+                      {ex}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {file && (
@@ -373,7 +395,47 @@ export default function FoodScanner({
             </div>
           )}
 
-          {scanResult && (
+          {scanResult && scanResult.needsHint && (
+            <div className="scan-result">
+              <div className="scan-result-top">
+                <div>
+                  <span className="card-kicker">MEAL DETAILS NEEDED</span>
+                  <h3>Tell SNAPIT what&apos;s on your plate</h3>
+                </div>
+              </div>
+              {scanResult.warnings?.length > 0 && (
+                <div className="inline-alert warning">
+                  <AlertCircle size={15} />
+                  <div>
+                    {scanResult.warnings.map((w, idx) => (
+                      <div key={idx}>{w}</div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div className="hint-field">
+                <label>
+                  Dish &amp; piece count
+                  <input
+                    value={hint}
+                    onChange={(e) => setHint(e.target.value)}
+                    placeholder="e.g. biriyani with 2 chicken pieces and raita"
+                  />
+                </label>
+              </div>
+              <button
+                className="primary-btn scan-action"
+                type="button"
+                disabled={busy || hint.trim().length < 2}
+                onClick={runImageRecognition}
+              >
+                {busy ? <Loader2 size={16} className="spin" /> : <Sparkles size={16} />}
+                {busy ? 'Estimating...' : 'Estimate accurate calories & macros'}
+              </button>
+            </div>
+          )}
+
+          {scanResult && !scanResult.needsHint && (
             <div className="scan-result">
               <div className="scan-result-top">
                 <div>

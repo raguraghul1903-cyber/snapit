@@ -62,14 +62,32 @@ const UNIT_GRAM_HINTS = {
   glasses: 240,
 };
 
-const matchFoodsInText = (rawText = '') => {
-  const cleaned = String(rawText)
+const normalizeFoodText = (rawText = '') =>
+  String(rawText)
     .toLowerCase()
     .replace(/[_\-.]+/g, ' ')
+    .replace(/\b(biriyani|briyani|biriyanis|biryanis)\b/g, 'biryani')
+    .replace(/\b(chiken|chickn)\b/g, 'chicken')
+    .replace(/\b(raitha)\b/g, 'raita')
+    .replace(/\b(chappathi|chappati|chapathi)\b/g, 'chapati')
+    .replace(/\b(pcs|pc)\b/g, 'pieces')
+    .replace(/\b(two)\b/g, '2')
+    .replace(/\b(three)\b/g, '3')
+    .replace(/\b(four)\b/g, '4')
+    .replace(/\b(five)\b/g, '5')
+    .replace(/\b(one)\b/g, '1')
     .replace(/\s+/g, ' ')
     .trim();
 
+const matchFoodsInText = (rawText = '') => {
+  const cleaned = normalizeFoodText(rawText);
   if (!cleaned) return [];
+
+  // Special accurate handling for Indian biryani + explicit piece counts
+  // e.g. "biriyani with 2 chicken pieces and raita" -> biryani rice + 2 chicken pieces (no double-counting!)
+  const hasBiryani = /\bbiryani\b/.test(cleaned);
+  const hasExplicitChickenPieces = /(\d+(?:\.\d+)?)\s*(?:chicken\s*pieces?|pieces?\s*(?:of\s*)?chicken|drumsticks?|leg\s*pieces?)/.test(cleaned);
+  const hasExplicitMuttonPieces = /(\d+(?:\.\d+)?)\s*(?:mutton\s*pieces?|pieces?\s*(?:of\s*)?mutton)/.test(cleaned);
 
   // Split natural meal clauses on commas, 'and', 'with', '+', '&', newlines
   const clauses = cleaned
@@ -96,6 +114,10 @@ const matchFoodsInText = (rawText = '') => {
     let bestScore = 0;
 
     for (const entry of NUTRITION_DATABASE) {
+      // Avoid double-counting full chicken-biryani when the user explicitly listed chicken/mutton pieces
+      if (hasBiryani && (hasExplicitChickenPieces || hasExplicitMuttonPieces) && (entry.key === 'chicken-biryani' || entry.key === 'mutton-biryani')) {
+        continue;
+      }
       for (const alias of entry.aliases) {
         const re = new RegExp(`\\b${alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
         if (re.test(clause)) {
@@ -106,6 +128,12 @@ const matchFoodsInText = (rawText = '') => {
           }
         }
       }
+    }
+
+    // If biryani + explicit pieces skipped chicken-biryani, insert biryani-rice as the base
+    if (!best && hasBiryani && (hasExplicitChickenPieces || hasExplicitMuttonPieces) && /\bbiryani\b/.test(clause) && !usedKeys.has('biryani-rice')) {
+      best = NUTRITION_DATABASE.find((e) => e.key === 'biryani-rice') || null;
+      bestScore = 10;
     }
 
     if (best && !usedKeys.has(best.key)) {
@@ -139,6 +167,9 @@ const matchFoodsInText = (rawText = '') => {
   if (matched.length === 0) {
     for (const entry of NUTRITION_DATABASE) {
       if (usedKeys.has(entry.key)) continue;
+      if (hasBiryani && (hasExplicitChickenPieces || hasExplicitMuttonPieces) && (entry.key === 'chicken-biryani' || entry.key === 'mutton-biryani')) {
+        continue;
+      }
       for (const alias of entry.aliases) {
         if (cleaned.includes(alias) && alias.length >= 3) {
           usedKeys.add(entry.key);

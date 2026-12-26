@@ -46,68 +46,90 @@ function loadLocal() {
   }
 }
 
-// Offline client-side estimate when backend server isn't running
+// Offline client-side estimate when backend server isn't running or user is in guest mode
 function buildOfflineEstimate(label) {
-  const name = label?.trim() || 'Balanced meal (offline estimate)';
-  const items = [
-    {
-      name: 'Grilled chicken breast',
-      confidence: 0.75,
-      portionDescription: '1 fillet (~160g)',
-      estimatedGrams: 160,
-      category: 'Protein',
-      calories: 264,
-      protein: 49.6,
-      carbs: 0,
-      fat: 5.8,
-      fiber: 0,
-      sugar: 0,
-      sodium: 118,
-    },
-    {
-      name: 'Steamed rice',
-      confidence: 0.75,
-      portionDescription: '1 cup (~180g)',
-      estimatedGrams: 180,
-      category: 'Carb',
-      calories: 234,
-      protein: 4.9,
-      carbs: 50.8,
-      fat: 0.5,
-      fiber: 0.7,
-      sugar: 0.2,
-      sodium: 2,
-    },
-    {
-      name: 'Fresh garden salad',
-      confidence: 0.78,
-      portionDescription: '1 bowl (~150g)',
-      estimatedGrams: 150,
-      category: 'Vegetable',
-      calories: 83,
-      protein: 3.2,
-      carbs: 9.6,
-      fat: 3.6,
-      fiber: 3.3,
-      sugar: 4.2,
-      sodium: 173,
-    },
-  ];
+  const raw = String(label || '').trim();
+  const text = raw.toLowerCase();
+  const round1 = (n) => Math.round((Number(n) || 0) * 10) / 10;
+
+  let items = [];
+  if (/biriyani|biryani|briyani/.test(text)) {
+    const pieceMatch = text.match(/(\d+)\s*(?:chicken\s*pieces?|pieces?\s*(?:of\s*)?chicken|pcs?|drumsticks?)/);
+    if (pieceMatch) {
+      const pcs = Math.max(1, Number(pieceMatch[1]) || 2);
+      items.push(
+        { name: 'Biriyani rice (kuska)', confidence: 0.85, portionDescription: '1 plate rice (~250g)', estimatedGrams: 250, category: 'Carb', calories: 370, protein: 6.5, carbs: 56, fat: 13, fiber: 2.3, sugar: 2, sodium: 775 },
+        { name: 'Biryani / curry chicken piece (bone-in)', confidence: 0.86, portionDescription: `${pcs} pieces (~${pcs * 70}g edible meat)`, estimatedGrams: pcs * 70, category: 'Protein', calories: pcs * 140, protein: round1(pcs * 16.1), carbs: round1(pcs * 2.1), fat: round1(pcs * 7.5), fiber: round1(pcs * 0.2), sugar: round1(pcs * 0.4), sodium: pcs * 182 }
+      );
+    } else {
+      items.push({ name: 'Chicken biriyani', confidence: 0.86, portionDescription: '1 plate (incl. ~2 pieces, ~320g)', estimatedGrams: 320, category: 'Meal', calories: 560, protein: 29.4, carbs: 68.8, fat: 17.9, fiber: 3.8, sugar: 3.5, sodium: 1184 });
+    }
+    if (/raita|raitha/.test(text)) {
+      items.push({ name: 'Cucumber / onion raita', confidence: 0.88, portionDescription: '1 small bowl (~100g)', estimatedGrams: 100, category: 'Dairy', calories: 58, protein: 3.2, carbs: 4.5, fat: 3, fiber: 0.4, sugar: 3.2, sodium: 185 });
+    }
+  } else if (/idli|idly/.test(text)) {
+    const qty = Number((text.match(/(\d+)\s*idli/) || [])[1]) || 2;
+    items.push(
+      { name: 'Steamed idli', confidence: 0.88, portionDescription: `${qty} pieces (~${qty * 60}g)`, estimatedGrams: qty * 60, category: 'Carb', calories: Math.round(qty * 88), protein: round1(qty * 2.9), carbs: round1(qty * 18), fat: round1(qty * 0.4), fiber: round1(qty * 1.1), sugar: round1(qty * 0.3), sodium: qty * 138 },
+      { name: 'Vegetable sambar', confidence: 0.82, portionDescription: '1 bowl (~150g)', estimatedGrams: 150, category: 'Meal', calories: 98, protein: 4.2, carbs: 15.8, fat: 2.1, fiber: 3.9, sugar: 3.2, sodium: 480 }
+    );
+  } else if (/dosa|dosai/.test(text)) {
+    items.push(
+      { name: 'Dosa', confidence: 0.85, portionDescription: '1 dosa (~120g)', estimatedGrams: 120, category: 'Carb', calories: 202, protein: 4.7, carbs: 34.8, fat: 4.4, fiber: 2.3, sugar: 1, sodium: 312 },
+      { name: 'Vegetable sambar', confidence: 0.82, portionDescription: '1 bowl (~150g)', estimatedGrams: 150, category: 'Meal', calories: 98, protein: 4.2, carbs: 15.8, fat: 2.1, fiber: 3.9, sugar: 3.2, sodium: 480 }
+    );
+  }
+
+  if (items.length === 0) {
+    return {
+      id: null,
+      type: 'image-scan',
+      mealName: raw || 'Food name needed',
+      suggestedCategory: 'Lunch',
+      provider: 'demo-classifier',
+      model: 'offline-browser-fallback',
+      confidence: 0,
+      needsHint: true,
+      items: [],
+      nutritionSummary: { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, sugar: 0, sodium: 0 },
+      healthScore: 0,
+      insights: [],
+      warnings: [
+        'Sign in for full backend nutrition matching, or type your dish (e.g. "biriyani with 2 chicken pieces and raita") for an instant estimate.',
+      ],
+      savedMealId: null,
+    };
+  }
+
+  const summary = items.reduce(
+    (acc, it) => ({
+      calories: Math.round(acc.calories + it.calories),
+      protein: round1(acc.protein + it.protein),
+      carbs: round1(acc.carbs + it.carbs),
+      fat: round1(acc.fat + it.fat),
+      fiber: round1(acc.fiber + it.fiber),
+      sugar: round1(acc.sugar + it.sugar),
+      sodium: Math.round(acc.sodium + it.sodium),
+    }),
+    { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, sugar: 0, sodium: 0 }
+  );
+
   return {
     id: makeId(),
     type: 'image-scan',
-    mealName: name,
+    mealName: raw.charAt(0).toUpperCase() + raw.slice(1),
     suggestedCategory: 'Lunch',
     provider: 'demo-classifier',
     model: 'offline-browser-fallback',
-    confidence: 0.76,
+    confidence: 0.85,
+    needsHint: false,
     items,
-    nutritionSummary: { calories: 581, protein: 57.7, carbs: 60.4, fat: 9.9, fiber: 4, sugar: 4.4, sodium: 293 },
-    healthScore: 84,
+    nutritionSummary: summary,
+    healthScore: 72,
     insights: [
-      'Start the SNAPIT backend server (`npm --prefix backend run dev`) for full USDA/IFCT food matching or Gemini AI Vision.',
+      'Estimate based on cooked edible portions including oil/ghee. Sign in with Gemini API enabled for automatic photo-pixel scanning.',
     ],
-    warnings: ['Offline browser fallback active — backend API not reachable.'],
+    warnings: ['Guest mode estimate — sign in to save scan history to MongoDB Atlas.'],
     savedMealId: null,
   };
 }
@@ -421,14 +443,15 @@ export function SnapItProvider({ children }) {
   const recognizeFood = useCallback(async (file, hint = '') => {
     if (isAuthenticated && backendStatus.reachable) {
       const res = await api.recognizeFood(file, hint);
-      setScans((old) => [res.scan, ...old]);
+      if (res.scan && !res.scan.needsHint && res.scan.id) {
+        setScans((old) => [res.scan, ...old]);
+      }
       return res.scan;
     }
-    // If backend is reachable but user is in guest mode, prompt sign-in only via warning or run offline fallback
     const offlineScan = buildOfflineEstimate(hint || file?.name?.replace(/\.[a-z0-9]+$/i, ''));
-    if (backendStatus.reachable && !isAuthenticated) {
+    if (backendStatus.reachable && !isAuthenticated && !offlineScan.needsHint) {
       offlineScan.warnings = [
-        'Sign in to run the backend AI recognition pipeline and persist scan history. Showing a quick guest preview.',
+        'Sign in to run the backend AI recognition pipeline and persist scan history. Showing a quick guest estimate.',
       ];
     }
     return offlineScan;
@@ -437,14 +460,16 @@ export function SnapItProvider({ children }) {
   const estimateNutrition = useCallback(async (description) => {
     if (isAuthenticated && backendStatus.reachable) {
       const res = await api.estimateNutrition(description);
-      setScans((old) => [res.scan, ...old]);
+      if (res.scan && !res.scan.needsHint && res.scan.id) {
+        setScans((old) => [res.scan, ...old]);
+      }
       return res.scan;
     }
     const offlineScan = buildOfflineEstimate(description);
     offlineScan.type = 'text-estimate';
-    if (backendStatus.reachable && !isAuthenticated) {
+    if (backendStatus.reachable && !isAuthenticated && !offlineScan.needsHint) {
       offlineScan.warnings = [
-        'Sign in to use the full backend USDA/IFCT + AI nutrition estimator. Showing a quick guest preview.',
+        'Sign in to use the full backend USDA/IFCT + AI nutrition estimator. Showing a quick guest estimate.',
       ];
     }
     return offlineScan;

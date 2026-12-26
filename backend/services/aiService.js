@@ -54,17 +54,17 @@ const extractJson = (rawText) => {
   return JSON.parse(candidate.slice(firstBrace, lastBrace + 1));
 };
 
-const AI_SYSTEM_PROMPT = `You are SNAPIT's expert nutritionist and computer-vision food analyzer.
+const AI_SYSTEM_PROMPT = `You are SNAPIT's expert nutritionist and computer-vision food analyzer (specializing in both global and South/North Indian dishes).
 Analyze the provided meal (image and/or text description) and return ONLY a strict JSON object with this exact schema:
 {
-  "mealName": "Concise overall meal title",
+  "mealName": "Concise overall meal title (e.g. Chicken biriyani with raita)",
   "suggestedCategory": "Breakfast | Lunch | Dinner | Snack",
   "confidence": 0.0 to 1.0,
   "items": [
     {
-      "name": "Specific food item",
+      "name": "Specific accurate food item (e.g. 'Biriyani rice', 'Biryani chicken piece (bone-in)', 'Onion raita')",
       "confidence": 0.0 to 1.0,
-      "portionDescription": "e.g. 1 bowl (~250g) or 2 pieces",
+      "portionDescription": "e.g. 1 plate (~250g) or 2 bone-in pieces (~140g edible meat)",
       "estimatedGrams": number,
       "category": "Protein | Carb | Vegetable | Fruit | Dairy | Fat | Drink | Meal",
       "calories": number,
@@ -76,9 +76,13 @@ Analyze the provided meal (image and/or text description) and return ONLY a stri
       "sodium": number
     }
   ],
-  "warnings": ["Optional uncertainty notes, e.g. hidden cooking oil or dressing"]
+  "warnings": ["Optional uncertainty notes, e.g. hidden cooking oil/ghee or bone-in weight estimated"]
 }
-Be realistic with portion sizes and calories (never return all zeros). Do not include markdown outside JSON.`;
+Accuracy rules:
+- Identify the ACTUAL dish accurately. Never mislabel bone-in masala/biryani chicken pieces as 'grilled chicken breast'.
+- For biryani, separate: (1) biryani rice cooked with oil/ghee (~140-160 kcal/100g), (2) count the exact visible chicken/mutton pieces (~60-80g edible meat per medium bone-in piece, ~190-210 kcal/100g), and (3) any visible sides (raita, boiled egg, brinjal salna/gravy).
+- Account realistically for cooking oil, ghee, coconut, and sauces. Never return all zeros.
+- Do not include markdown outside JSON.`;
 
 const callGemini = async ({ promptText, imageBuffer, mimeType }) => {
   const key = getGeminiKey();
@@ -196,35 +200,36 @@ const normalizeAiOutput = (parsed, { provider, model, userGoals, todayTotals, fa
 
 const buildLocalFallbackFromContext = ({ textHint = '', fileName = '', isImage = false, userGoals, todayTotals }) => {
   const combinedText = `${textHint} ${fileName.replace(/\.[a-z0-9]+$/i, '')}`.trim();
-  let items = matchFoodsInText(combinedText);
+  const items = matchFoodsInText(combinedText);
   const warnings = [];
 
   if (isImage) {
     warnings.push(
-      'Demo classifier active: add GEMINI_API_KEY (or OPENAI_API_KEY) to backend/.env for real computer-vision food detection from pixels.'
+      'Live photo vision is not enabled yet (add GEMINI_API_KEY in Render Environment / backend/.env to detect food directly from camera pixels).'
     );
   }
 
+  // Never fabricate a fake "Grilled chicken breast" plate when we genuinely couldn't identify the photo!
   if (items.length === 0) {
-    // Provide a realistic multi-item balanced plate instead of a single hardcoded line
-    const fallbackEntries = ['grilled-chicken', 'steamed-rice', 'salad']
-      .map((k) => NUTRITION_DATABASE.find((e) => e.key === k))
-      .filter(Boolean);
-
-    items = fallbackEntries.map((entry) => ({
-      name: entry.name,
-      confidence: 0.78,
-      portionDescription: `${entry.servingLabel} (~${entry.defaultGrams}g)`,
-      estimatedGrams: entry.defaultGrams,
-      category: entry.category,
-      ...scaleFromPer100g(entry.per100g, entry.defaultGrams),
-    }));
-
     warnings.push(
-      combinedText
-        ? `Could not match "${combinedText}" directly in local food database. Showing an editable balanced plate estimate — adjust items or use a specific hint (e.g. "2 idli, sambar, coconut chutney").`
-        : 'Add a meal hint (e.g. "chicken biryani and raita" or "2 idli with sambar") for instant accurate matching without an API key.'
+      isImage
+        ? 'Could not identify the food from the filename alone. Type what is on your plate below (for example: "biriyani with 2 chicken pieces and raita" or "2 idli with sambar") to get accurate calories & macros.'
+        : `Could not match "${combinedText}" in the local food database. Try a clearer phrasing like "chicken biriyani with 2 chicken pieces" or "2 idli, sambar, chutney".`
     );
+
+    return {
+      mealName: textHint.trim() || 'Food name needed',
+      suggestedCategory: suggestCategoryFromText(textHint),
+      provider: isImage ? 'demo-classifier' : 'local-nutrition-engine',
+      model: 'usda-ifct-reference-v1',
+      confidence: 0,
+      needsHint: true,
+      items: [],
+      nutritionSummary: { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, sugar: 0, sodium: 0 },
+      healthScore: 0,
+      insights: [],
+      warnings,
+    };
   }
 
   const mealName = textHint.trim()
@@ -240,6 +245,7 @@ const buildLocalFallbackFromContext = ({ textHint = '', fileName = '', isImage =
     provider: isImage ? 'demo-classifier' : 'local-nutrition-engine',
     model: 'usda-ifct-reference-v1',
     confidence: Math.round(avgConfidence * 100) / 100,
+    needsHint: false,
     items,
     nutritionSummary,
     healthScore: calculateHealthScore(nutritionSummary),

@@ -31,6 +31,16 @@ describe('Phase 5 — Nutrition Estimator unit tests', () => {
     assert.ok(items.some((i) => i.name.toLowerCase().includes('chutney')));
   });
 
+  it('parses biriyani with explicit chicken pieces without double-counting', () => {
+    const items = matchFoodsInText('biriyani with 2 chicken pieces and raita');
+    assert.equal(items.length, 3);
+    assert.ok(items.some((i) => i.name.toLowerCase().includes('biriyani rice')));
+    const chicken = items.find((i) => i.name.toLowerCase().includes('chicken piece'));
+    assert.ok(chicken, 'expected bone-in chicken piece item');
+    assert.equal(chicken.estimatedGrams, 140);
+    assert.ok(!items.some((i) => i.name.toLowerCase().includes('grilled chicken breast')));
+  });
+
   it('searches the built-in USDA/IFCT food reference database', () => {
     const results = searchFoods('biryani');
     assert.ok(results.length >= 1);
