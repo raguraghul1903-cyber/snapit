@@ -1,30 +1,83 @@
+const path = require('path');
+const express = require('express');
+const cors = require('cors');
+require('dotenv').config({ path: path.join(__dirname, '.env') });
 
-const express = require("express");
-const cors = require("cors");
-require("dotenv").config();
-
-const connectDB = require("./config/db");
+const { connectDB, getDbState } = require('./config/db');
+const { getAiStatus } = require('./services/aiService');
+const healthRoutes = require('./routes/healthRoutes');
+const authRoutes = require('./routes/authRoutes');
+const mealRoutes = require('./routes/mealRoutes');
+const aiRoutes = require('./routes/aiRoutes');
+const { notFound, errorHandler } = require('./middlewares/errorMiddleware');
 
 const app = express();
 
-// Middleware
-app.use(cors());
-app.use(express.json());
+// CORS configuration
+const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173,http://127.0.0.1:5173')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
 
-// MongoDB Connection
-connectDB();
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin) || origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
+    credentials: true,
+  })
+);
 
-// Test route
-app.get("/", (req, res) => {
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ extended: true }));
+
+// Root welcome route
+app.get('/', (_req, res) => {
   res.status(200).json({
     success: true,
-    message: "Welcome to SnapIt Backend API!",
+    message: 'Welcome to SNAPIT Backend API (Phases 3–5)!',
+    endpoints: {
+      health: '/api/health',
+      auth: '/api/auth',
+      meals: '/api/meals',
+      ai: '/api/ai',
+    },
   });
 });
 
-// Server
-const PORT = process.env.PORT || 5000;
+// API Routes
+app.use('/api/health', healthRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/meals', mealRoutes);
+app.use('/api/ai', aiRoutes);
 
-app.listen(PORT, () => {
-  console.log(`SnapIt server running on port ${PORT}`);
-});
+// Express 5 404 & global error handling
+app.use(notFound);
+app.use(errorHandler);
+
+const PORT = Number(process.env.PORT) || 5000;
+
+const startServer = async () => {
+  await connectDB();
+  app.listen(PORT, () => {
+    const db = getDbState();
+    const ai = getAiStatus();
+    console.log('------------------------------------------------');
+    console.log(`SNAPIT API running on http://localhost:${PORT}`);
+    console.log(`Database mode : ${db.mode}`);
+    console.log(`AI provider   : ${ai.provider} (${ai.mode})`);
+    console.log('------------------------------------------------');
+  });
+};
+
+if (require.main === module) {
+  startServer().catch((err) => {
+    console.error('Failed to start SNAPIT server:', err.message);
+    process.exit(1);
+  });
+}
+
+module.exports = { app, startServer };
