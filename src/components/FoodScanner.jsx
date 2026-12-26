@@ -172,11 +172,39 @@ export default function FoodScanner({
     );
   };
 
+  const updateItemWeight = (uid, nextGramsRaw) => {
+    const nextGrams = Math.max(5, Math.min(2000, Math.round(Number(nextGramsRaw) || 5)));
+    setPortionScale(0); // custom weights active
+    setEditableItems((prev) =>
+      prev.map((item) => {
+        if (item._uid !== uid) return item;
+        const b = item._base || item;
+        const baseGrams = Math.max(1, Number(b.estimatedGrams) || 100);
+        const factor = nextGrams / baseGrams;
+        return {
+          ...item,
+          estimatedGrams: nextGrams,
+          calories: Math.round((b.calories || 0) * factor),
+          protein: round1((b.protein || 0) * factor),
+          carbs: round1((b.carbs || 0) * factor),
+          fat: round1((b.fat || 0) * factor),
+          fiber: round1((b.fiber || 0) * factor),
+          sugar: round1((b.sugar || 0) * factor),
+          sodium: Math.round((b.sodium || 0) * factor),
+        };
+      })
+    );
+  };
+
   const removeItem = (uid) => {
     setEditableItems((prev) => prev.filter((item) => item._uid !== uid));
   };
 
   const liveSummary = summarize(editableItems);
+  const totalWeightGrams = editableItems.reduce(
+    (sum, item) => sum + Math.max(0, Math.round(Number(item.estimatedGrams) || 0)),
+    0
+  );
 
   const handleSaveMeal = async () => {
     if (!scanResult) return;
@@ -187,9 +215,14 @@ export default function FoodScanner({
     setBusy(true);
     setError('');
     try {
+      const detail = editableItems
+        .map((i) => `${i.name} (${i.estimatedGrams}g)`)
+        .slice(0, 3)
+        .join(' · ');
       await onSaveScan(scanResult, {
         name: mealName.trim() || scanResult.mealName,
         category,
+        detail,
         nutritionSummary: liveSummary,
         items: editableItems.map(({ _uid, _base, ...rest }) => rest),
       });
@@ -324,11 +357,11 @@ export default function FoodScanner({
               )}
 
               {aiStatus?.mode !== 'live' && (
-                <div className="inline-alert warning">
-                  <AlertCircle size={15} />
-                  <div>
-                    <strong>Camera auto-detection needs a Gemini API key:</strong> Until <code>GEMINI_API_KEY</code> is added on Render, type what&apos;s on your plate below (for example: <em>&quot;biriyani with 2 chicken pieces and raita&quot;</em>) so calories and macros match your actual food instead of guessing.
-                  </div>
+                <div className="inline-alert info scanner-guide-note">
+                  <Sparkles size={15} />
+                  <span>
+                    Type your dish below (e.g. <em>&quot;biriyani with 2 chicken pieces and raita&quot;</em>) to calculate approximate calories, macros, and gram weights accurately.
+                  </span>
                 </div>
               )}
 
@@ -509,37 +542,73 @@ export default function FoodScanner({
               </div>
 
               <div className="micro-strip">
+                <span>Total weight: <strong>~{totalWeightGrams} g</strong></span>
                 <span>Fiber: <strong>{liveSummary.fiber} g</strong></span>
                 <span>Sugar: <strong>{liveSummary.sugar} g</strong></span>
                 <span>Sodium: <strong>{liveSummary.sodium} mg</strong></span>
               </div>
 
               <div className="detected-items-list">
-                <span className="card-kicker">DETECTED ITEMS ({editableItems.length})</span>
-                {editableItems.map((item) => (
-                  <div key={item._uid} className="detected-item-row">
-                    <div>
-                      <strong>{item.name}</strong>
-                      <small>
-                        {item.estimatedGrams} g · {Math.round((item.confidence || 0.85) * 100)}% match
-                      </small>
+                <div className="items-list-head">
+                  <span className="card-kicker">FOOD ITEMS &amp; WEIGHTS ({editableItems.length})</span>
+                  <span className="items-list-tip">Edit grams to recalculate live</span>
+                </div>
+                {editableItems.map((item) => {
+                  const kcalPer100 =
+                    item.estimatedGrams > 0
+                      ? Math.round((Number(item.calories || 0) / item.estimatedGrams) * 100)
+                      : 0;
+                  return (
+                    <div key={item._uid} className="detected-item-row">
+                      <div className="detected-item-main">
+                        <strong>{item.name}</strong>
+                        <small>
+                          ~{kcalPer100} kcal / 100g · {Math.round((item.confidence || 0.85) * 100)}% match
+                        </small>
+                        <div className="weight-editor" aria-label={`Adjust weight for ${item.name}`}>
+                          <button
+                            type="button"
+                            onClick={() => updateItemWeight(item._uid, Number(item.estimatedGrams) - 25)}
+                            aria-label="Decrease 25 grams"
+                          >
+                            −
+                          </button>
+                          <input
+                            type="number"
+                            min="5"
+                            max="2000"
+                            step="5"
+                            value={item.estimatedGrams}
+                            onChange={(e) => updateItemWeight(item._uid, e.target.value)}
+                            aria-label="Weight in grams"
+                          />
+                          <span className="weight-unit">g</span>
+                          <button
+                            type="button"
+                            onClick={() => updateItemWeight(item._uid, Number(item.estimatedGrams) + 25)}
+                            aria-label="Increase 25 grams"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                      <div className="detected-item-macros">
+                        <strong>{item.calories} kcal</strong>
+                        <span>
+                          P {item.protein}g · C {item.carbs}g · F {item.fat}g
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        className="icon-btn mini-icon-btn"
+                        aria-label={`Remove ${item.name}`}
+                        onClick={() => removeItem(item._uid)}
+                      >
+                        <Trash2 size={14} />
+                      </button>
                     </div>
-                    <div className="detected-item-macros">
-                      <strong>{item.calories} kcal</strong>
-                      <span>
-                        P {item.protein}g · C {item.carbs}g · F {item.fat}g
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      className="icon-btn mini-icon-btn"
-                      aria-label={`Remove ${item.name}`}
-                      onClick={() => removeItem(item._uid)}
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               {scanResult.insights?.length > 0 && (

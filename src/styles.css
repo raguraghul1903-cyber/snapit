@@ -494,3 +494,17 @@ img,svg{max-width:100%}
   .welcome-form-panel{padding:24px 18px}
   .welcome-form .input-with-icon input{font-size:16px}
 }
+
+/* Food Scanner — Inline Weight Editor & Clean Guide Note */
+.scanner-guide-note{justify-content:flex-start!important;align-items:flex-start!important;gap:8px;margin-bottom:4px}
+.scanner-guide-note svg{flex-shrink:0;margin-top:2px}
+.items-list-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.items-list-tip{font-size:10px;color:#7e8a7d}
+.detected-item-main{display:grid;gap:3px;min-width:0}
+.weight-editor{display:inline-flex;align-items:center;gap:4px;margin-top:5px;width:fit-content;background:#f4f7f2;border:1px solid #e1e8de;border-radius:8px;padding:2px}
+.weight-editor button{width:24px;height:24px;border:0;border-radius:6px;background:#fff;color:#2f6c48;font-size:14px;font-weight:700;display:grid;place-items:center;line-height:1;box-shadow:0 1px 2px #0000000d}
+.weight-editor button:hover{background:#2f7954;color:#fff}
+.weight-editor input{width:54px;height:24px;border:0;background:transparent;text-align:center;font-size:12px;font-weight:700;color:#253528;outline:none;padding:0;-moz-appearance:textfield}
+.weight-editor input::-webkit-outer-spin-button,.weight-editor input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.weight-unit{font-size:10px;font-weight:700;color:#6f7d6e;padding-right:3px}
+@media(max-width:680px){.weight-editor button{width:28px;height:28px}.weight-editor input{width:58px;height:28px;font-size:14px}}

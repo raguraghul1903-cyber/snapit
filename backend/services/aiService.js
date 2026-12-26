@@ -37,8 +37,8 @@ const getAiStatus = () => {
     mode: 'local-fallback',
     provider: 'local-nutrition-engine',
     model: 'usda-ifct-reference-v1',
-    message: 'Set GEMINI_API_KEY (or OPENAI_API_KEY) in backend/.env to enable live AI vision recognition. Local nutrition estimation engine is active.',
-    capabilities: ['heuristic-image-matching', 'text-nutrition-estimation', 'portion-scaling', 'goal-insights'],
+    message: 'Enter your dish name for weight-based calorie & macro estimates. Enable an AI vision provider to auto-detect from camera pixels.',
+    capabilities: ['text-nutrition-estimation', 'portion-scaling', 'weight-adjustment', 'goal-insights'],
   };
 };
 
@@ -86,8 +86,7 @@ Accuracy rules:
 
 const callGemini = async ({ promptText, imageBuffer, mimeType }) => {
   const key = getGeminiKey();
-  const model = getGeminiModel();
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+  const candidates = [...new Set([getGeminiModel(), 'gemini-2.5-flash', 'gemini-2.0-flash'])];
 
   const parts = [{ text: `${AI_SYSTEM_PROMPT}\n\n${promptText}` }];
   if (imageBuffer && mimeType) {
@@ -99,26 +98,34 @@ const callGemini = async ({ promptText, imageBuffer, mimeType }) => {
     });
   }
 
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ parts }],
-      generationConfig: {
-        temperature: 0.2,
-        responseMimeType: 'application/json',
-      },
-    }),
-  });
+  let lastError = null;
+  for (const model of candidates) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts }],
+        generationConfig: {
+          temperature: 0.2,
+          responseMimeType: 'application/json',
+        },
+      }),
+    });
 
-  if (!response.ok) {
+    if (response.ok) {
+      const data = await response.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      return { parsed: extractJson(text), provider: 'gemini', model };
+    }
+
     const errText = await response.text();
-    throw new Error(`Gemini API error (${response.status}): ${errText.slice(0, 220)}`);
+    lastError = new Error(`Gemini API error (${response.status} on ${model}): ${errText.slice(0, 220)}`);
+    // Only retry another model name on 404 (model not found / deprecated)
+    if (response.status !== 404) throw lastError;
   }
 
-  const data = await response.json();
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-  return { parsed: extractJson(text), provider: 'gemini', model };
+  throw lastError || new Error('Gemini API call failed.');
 };
 
 const callOpenAi = async ({ promptText, imageBuffer, mimeType }) => {
@@ -203,22 +210,16 @@ const buildLocalFallbackFromContext = ({ textHint = '', fileName = '', isImage =
   const items = matchFoodsInText(combinedText);
   const warnings = [];
 
-  if (isImage) {
-    warnings.push(
-      'Live photo vision is not enabled yet (add GEMINI_API_KEY in Render Environment / backend/.env to detect food directly from camera pixels).'
-    );
-  }
-
   // Never fabricate a fake "Grilled chicken breast" plate when we genuinely couldn't identify the photo!
   if (items.length === 0) {
     warnings.push(
       isImage
-        ? 'Could not identify the food from the filename alone. Type what is on your plate below (for example: "biriyani with 2 chicken pieces and raita" or "2 idli with sambar") to get accurate calories & macros.'
-        : `Could not match "${combinedText}" in the local food database. Try a clearer phrasing like "chicken biriyani with 2 chicken pieces" or "2 idli, sambar, chutney".`
+        ? 'Type what is on your plate (for example: "biriyani with 2 chicken pieces and raita" or "2 idli with sambar") to calculate approximate calories, macros, and item weights.'
+        : `Could not match "${combinedText}". Try a clearer phrasing like "biriyani with 2 chicken pieces" or "2 idli, sambar, chutney".`
     );
 
     return {
-      mealName: textHint.trim() || 'Food name needed',
+      mealName: textHint.trim() || 'Add dish details',
       suggestedCategory: suggestCategoryFromText(textHint),
       provider: isImage ? 'demo-classifier' : 'local-nutrition-engine',
       model: 'usda-ifct-reference-v1',
@@ -230,6 +231,12 @@ const buildLocalFallbackFromContext = ({ textHint = '', fileName = '', isImage =
       insights: [],
       warnings,
     };
+  }
+
+  if (isImage) {
+    warnings.push(
+      'Approximate values based on cooked edible portions — adjust any item weight (grams) below to match your plate.'
+    );
   }
 
   const mealName = textHint.trim()
