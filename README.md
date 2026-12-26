@@ -6,7 +6,7 @@ SNAPIT is a full-stack AI-assisted food recognition and nutrition tracking web a
 
 | Phase | Scope | Status | Docs |
 | --- | --- | --- | --- |
-| **Phase 1** | Dashboard UI (green/white design system, calorie ring, macro bars, weekly chart) | Completed | — |
+| **Phase 1** | Dashboard UI (green/white design system, calorie ring, macro bars, weekly chart) | Completed | [README_PHASE1.md](./README_PHASE1.md) |
 | **Phase 2** | Functional frontend (CRUD meals, search/filters, goals, settings, localStorage) | Completed | [README_PHASE2.md](./README_PHASE2.md) |
 | **Phase 3** | Backend development (Node.js, Express 5, MongoDB/Mongoose, REST APIs, JWT Auth) | Completed | [README_PHASE3.md](./README_PHASE3.md) |
 | **Phase 4** | AI food recognition (image upload via `multer`, Gemini/OpenAI Vision + demo fallback) | Completed | [README_PHASE4.md](./README_PHASE4.md) |
