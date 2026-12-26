@@ -1,6 +1,16 @@
 # SNAPIT — Smart Nutrition Tracker (Phases 1–6 Complete)
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-snapit--web.onrender.com-2f7954?style=for-the-badge)](https://snapit-web.onrender.com)
+[![API Health](https://img.shields.io/badge/API-snapit--api--d0yk.onrender.com-3b82f6?style=for-the-badge)](https://snapit-api-d0yk.onrender.com/api/health)
+[![SNAPIT CI](https://github.com/raguraghul1903-cyber/snapit/actions/workflows/ci.yml/badge.svg)](https://github.com/raguraghul1903-cyber/snapit/actions/workflows/ci.yml)
+
 SNAPIT is a full-stack AI-assisted food recognition and nutrition tracking web application built with **React + Vite**, **Node.js + Express 5**, **MongoDB + Mongoose**, **JWT authentication**, and **AI vision & nutrition estimation**.
+
+## Live Links
+
+- **Web App:** https://snapit-web.onrender.com
+- **Backend API Health:** https://snapit-api-d0yk.onrender.com/api/health
+- **Note:** Hosted on Render's free tier — if the backend API has been idle for ~15 minutes, the first request may take 30–50 seconds to wake up.
 
 ## Roadmap Status
 
