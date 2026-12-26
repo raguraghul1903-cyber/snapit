@@ -117,7 +117,7 @@ describe('SNAPIT API Integration Tests (Phases 3–5 & AI Coach)', () => {
 
     const initial = await jsonFetch('/meals', { headers: auth });
     assert.equal(initial.status, 200);
-    assert.equal(initial.body.count, 3);
+    assert.equal(initial.body.count, 0);
 
     const created = await jsonFetch('/meals', {
       method: 'POST',

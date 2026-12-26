@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { api, getStoredToken, setStoredToken } from '../services/api.js';
 
 const SnapItContext = createContext(null);
-const STORAGE_KEY = 'snapit-phase2-v1';
+const STORAGE_KEY = 'snapit-v2-clean';
 
 const today = () => {
   const d = new Date();
@@ -20,7 +20,7 @@ const defaultGoals = {
 };
 
 const defaultSettings = {
-  name: 'Raghul G',
+  name: 'Guest',
   reminder: 'Off',
   units: 'Metric',
   weekStart: 'Monday',
@@ -29,58 +29,7 @@ const defaultSettings = {
 const makeId = () =>
   globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
-const sampleMeals = () => [
-  {
-    id: makeId(),
-    name: 'Avocado toast & eggs',
-    category: 'Breakfast',
-    date: today(),
-    time: '08:30',
-    detail: '2 slices · 2 eggs',
-    calories: 420,
-    protein: 22,
-    carbs: 36,
-    fat: 21,
-    fiber: 8,
-    sugar: 4,
-    sodium: 480,
-    source: 'seed',
-  },
-  {
-    id: makeId(),
-    name: 'Chicken grain bowl',
-    category: 'Lunch',
-    date: today(),
-    time: '12:45',
-    detail: 'Chicken · rice · greens',
-    calories: 610,
-    protein: 42,
-    carbs: 64,
-    fat: 18,
-    fiber: 7,
-    sugar: 5,
-    sodium: 620,
-    source: 'seed',
-  },
-  {
-    id: makeId(),
-    name: 'Greek yogurt & berries',
-    category: 'Snack',
-    date: today(),
-    time: '15:20',
-    detail: '1 bowl · mixed berries',
-    calories: 180,
-    protein: 16,
-    carbs: 22,
-    fat: 3,
-    fiber: 3,
-    sugar: 12,
-    sodium: 75,
-    source: 'seed',
-  },
-];
-
-const defaults = () => ({ meals: sampleMeals(), goals: defaultGoals, settings: defaultSettings });
+const defaults = () => ({ meals: [], goals: defaultGoals, settings: defaultSettings });
 
 function loadLocal() {
   try {
@@ -88,7 +37,7 @@ function loadLocal() {
     if (!saved) return defaults();
     const parsed = JSON.parse(saved);
     return {
-      meals: Array.isArray(parsed.meals) ? parsed.meals : sampleMeals(),
+      meals: Array.isArray(parsed.meals) ? parsed.meals : [],
       goals: { ...defaultGoals, ...(parsed.goals || {}) },
       settings: { ...defaultSettings, ...(parsed.settings || {}) },
     };
@@ -293,6 +242,7 @@ export function SnapItProvider({ children }) {
     model: '',
   });
   const [syncing, setSyncing] = useState(false);
+  const [authReady, setAuthReady] = useState(() => !getStoredToken());
 
   const isAuthenticated = Boolean(token && user);
 
@@ -360,9 +310,13 @@ export function SnapItProvider({ children }) {
 
   useEffect(() => {
     (async () => {
-      const online = await checkHealth();
-      if (online && getStoredToken()) {
-        await syncAccountData();
+      try {
+        const online = await checkHealth();
+        if (online && getStoredToken()) {
+          await syncAccountData();
+        }
+      } finally {
+        setAuthReady(true);
       }
     })();
   }, [checkHealth, syncAccountData]);
@@ -377,7 +331,7 @@ export function SnapItProvider({ children }) {
   }, [syncAccountData]);
 
   const register = useCallback(async ({ name, email, password }) => {
-    const res = await api.register({ name, email, password, seedSamples: true });
+    const res = await api.register({ name, email, password, seedSamples: false });
     setStoredToken(res.token);
     setToken(res.token);
     setUser(res.user);
@@ -558,6 +512,7 @@ export function SnapItProvider({ children }) {
       coachMessages,
       user,
       isAuthenticated,
+      authReady,
       backendStatus,
       aiStatus,
       syncing,
@@ -582,6 +537,7 @@ export function SnapItProvider({ children }) {
       coachMessages,
       user,
       isAuthenticated,
+      authReady,
       backendStatus,
       aiStatus,
       syncing,

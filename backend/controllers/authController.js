@@ -34,7 +34,7 @@ const register = async (req, res, next) => {
     const passwordHash = await bcrypt.hash(password, salt);
     const user = await createUser({ name, email, passwordHash });
 
-    if (req.body.seedSamples !== false) {
+    if (req.body.seedSamples === true) {
       await seedMealsForUser(user.id, { replace: false });
     }
 

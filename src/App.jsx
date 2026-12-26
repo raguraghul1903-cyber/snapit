@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useSnapIt } from './context/SnapItContext.jsx';
 import AuthModal from './components/AuthModal.jsx';
+import WelcomeAuth from './components/WelcomeAuth.jsx';
 import FoodScanner from './components/FoodScanner.jsx';
 import NutritionCoach from './components/NutritionCoach.jsx';
 
@@ -41,13 +42,13 @@ const emptyMeal = () => ({
   sodium: '',
 });
 
-const getInitials = (name = 'RG') =>
+const getInitials = (name = 'U') =>
   name
     .trim()
     .split(/\s+/)
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() || '')
-    .join('') || 'SG';
+    .join('') || 'U';
 
 function MacroBar({ label, amount, goal, color }) {
   const pct = goal > 0 ? Math.min((amount / goal) * 100, 100) : 0;
@@ -217,7 +218,7 @@ function App() {
   const {
     meals, addMeal, updateMeal, deleteMeal,
     goals, updateGoals, settings, updateSettings, resetData,
-    scans, coachMessages, user, isAuthenticated, backendStatus, aiStatus,
+    scans, coachMessages, user, isAuthenticated, authReady, backendStatus, aiStatus,
     login, register, logout, recognizeFood, estimateNutrition, saveScanAsMeal,
     sendCoachMessage, clearCoachHistory,
   } = useSnapIt();
@@ -226,6 +227,13 @@ function App() {
   const [mobileNav, setMobileNav] = useState(false);
   const [mealModal, setMealModal] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
+  const [guestMode, setGuestMode] = useState(() => {
+    try {
+      return sessionStorage.getItem('snapit-guest-mode') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All');
   const [mealDate, setMealDate] = useState(todayKey());
@@ -328,6 +336,57 @@ function App() {
     ? 'MongoDB ready · Guest mode'
     : 'API online · Guest mode';
 
+  const enterGuestMode = () => {
+    setGuestMode(true);
+    try {
+      sessionStorage.setItem('snapit-guest-mode', '1');
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleLogout = () => {
+    logout();
+    setGuestMode(false);
+    try {
+      sessionStorage.removeItem('snapit-guest-mode');
+    } catch {
+      // ignore storage errors
+    }
+    notify('Signed out.');
+  };
+
+  if (!authReady) {
+    return (
+      <div className="boot-screen">
+        <div className="brand-mark"><Camera size={22} strokeWidth={2.5} /></div>
+        <span>Loading SNAPIT...</span>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated && !guestMode) {
+    return (
+      <WelcomeAuth
+        backendStatus={backendStatus}
+        onLogin={async (creds) => {
+          await login(creds);
+          notify('Welcome back!');
+        }}
+        onRegister={async (creds) => {
+          await register(creds);
+          notify('Account created! Your clean journal is ready.');
+        }}
+        onContinueGuest={enterGuestMode}
+      />
+    );
+  }
+
+  const displayFirstName =
+    isAuthenticated && settings.name && settings.name !== 'Guest'
+      ? `, ${settings.name.split(' ')[0]}`
+      : '';
+
   return (
     <div className="app-shell">
       <aside className={`sidebar ${mobileNav ? 'sidebar-open' : ''}`}>
@@ -372,8 +431,7 @@ function App() {
             <button
               onClick={() => {
                 if (isAuthenticated) {
-                  logout();
-                  notify('Signed out. Back in local guest mode.');
+                  handleLogout();
                 } else {
                   setAuthOpen(true);
                 }
@@ -385,14 +443,14 @@ function App() {
           <div className="profile">
             <div className="avatar">{getInitials(settings.name)}</div>
             <div className="profile-text">
-              <strong>{settings.name}</strong>
-              <span>{isAuthenticated ? 'Connected account' : 'Local demo account'}</span>
+              <strong>{isAuthenticated ? settings.name : 'Guest'}</strong>
+              <span>{isAuthenticated ? 'Connected account' : 'Local browser only'}</span>
             </div>
             <button
               type="button"
               className="profile-action-btn"
               title={isAuthenticated ? 'Sign out' : 'Sign in'}
-              onClick={() => (isAuthenticated ? (logout(), notify('Signed out.')) : setAuthOpen(true))}
+              onClick={() => (isAuthenticated ? handleLogout() : setAuthOpen(true))}
             >
               {isAuthenticated ? <LogOut size={16} /> : <LogIn size={16} />}
             </button>
@@ -428,7 +486,7 @@ function App() {
               <div className="eyebrow"><span className="eyebrow-line" /> YOUR DAILY CHECK-IN</div>
               <h1>
                 {active === 'Dashboard'
-                  ? `Good ${new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}, ${settings.name.split(' ')[0]}`
+                  ? `Good ${new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}${displayFirstName}`
                   : active}{' '}
                 <span className="wave">✦</span>
               </h1>
@@ -507,10 +565,18 @@ function App() {
                     <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search today's meals..." />
                   </div>
                   <div className="meal-list">
-                    {todaysMeals
-                      .filter((m) => `${m.name} ${m.category}`.toLowerCase().includes(search.toLowerCase()))
-                      .slice(0, 4)
-                      .map((m) => <MealRow key={m.id} meal={m} onEdit={(meal) => setMealModal(meal)} onDelete={removeMeal} />)}
+                    {todaysMeals.length === 0 ? (
+                      <div className="empty-dashboard-meals">
+                        <div className="placeholder-icon empty-dash-icon"><Utensils size={21} /></div>
+                        <strong>No meals logged today yet</strong>
+                        <p>Log your first meal manually or scan a food photo to start tracking today&apos;s calories.</p>
+                      </div>
+                    ) : (
+                      todaysMeals
+                        .filter((m) => `${m.name} ${m.category}`.toLowerCase().includes(search.toLowerCase()))
+                        .slice(0, 4)
+                        .map((m) => <MealRow key={m.id} meal={m} onEdit={(meal) => setMealModal(meal)} onDelete={removeMeal} />)
+                    )}
                   </div>
                   <button className="add-meal-btn" onClick={openAdd}><Plus size={17} /> Add another meal</button>
                 </article>

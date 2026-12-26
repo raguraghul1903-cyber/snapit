@@ -55,8 +55,7 @@ export default function AuthModal({ initialMode = 'login', backendStatus, onLogi
 
         {offline && (
           <div className="inline-alert warning">
-            Backend API is currently unreachable. Start the server with{' '}
-            <code>npm --prefix backend run dev</code> or continue in local browser mode.
+            Server is still waking up or unreachable. You can still try signing in, or use guest mode.
           </div>
         )}
 
@@ -92,7 +91,7 @@ export default function AuthModal({ initialMode = 'login', backendStatus, onLogi
                 <input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Raghul G"
+                  placeholder="Enter your name"
                   required
                   minLength={2}
                 />
@@ -133,7 +132,7 @@ export default function AuthModal({ initialMode = 'login', backendStatus, onLogi
             <button type="button" className="secondary-btn" onClick={onClose}>
               Use guest mode
             </button>
-            <button className="primary-btn" type="submit" disabled={busy || offline}>
+            <button className="primary-btn" type="submit" disabled={busy}>
               {mode === 'login' ? <LogIn size={16} /> : <UserPlus size={16} />}
               {busy ? 'Please wait...' : mode === 'login' ? 'Sign in' : 'Create account'}
             </button>

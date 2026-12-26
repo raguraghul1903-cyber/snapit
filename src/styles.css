@@ -420,3 +420,77 @@ img,svg{max-width:100%}
   .coach-messages{max-height:none}
   .modal-backdrop{align-items:start}
 }
+
+/* =====================================================================
+   WELCOME / SIGN-IN SCREEN & EMPTY DASHBOARD STATE
+   ===================================================================== */
+.boot-screen{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--bg);color:#4f6452;font-size:13px;font-weight:600}
+
+.welcome-auth-shell{min-height:100vh;min-height:100dvh;background:radial-gradient(circle at top left,#e9f3e8 0%,#f5f7f2 48%,#eef3ec 100%);display:grid;place-items:center;padding:24px}
+.welcome-auth-frame{width:min(100%,1020px);display:grid;grid-template-columns:1.05fr 1fr;background:#fff;border:1px solid #e4ebe2;border-radius:22px;overflow:hidden;box-shadow:0 24px 64px #1f392614}
+
+.welcome-brand-panel{background:linear-gradient(155deg,#2d6d4b 0%,#215238 62%,#1b432e 100%);color:#fff;padding:40px 38px;display:flex;flex-direction:column;justify-content:space-between;gap:28px;position:relative;overflow:hidden}
+.welcome-brand-panel:after{content:"";position:absolute;width:280px;height:280px;border:1px solid #ffffff16;border-radius:50%;right:-110px;bottom:-100px;box-shadow:0 0 0 28px #ffffff08,0 0 0 56px #ffffff05;pointer-events:none}
+.welcome-brand-logo{display:flex;align-items:center;gap:11px;font:800 25px Manrope,sans-serif;letter-spacing:-1.2px;color:#fff;position:relative;z-index:1}
+.welcome-brand-logo .brand-mark{background:#ffffff1f;border:1px solid #ffffff2b;box-shadow:none}
+.welcome-brand-logo>span{line-height:1}
+.welcome-brand-it{color:#a8e0b7}
+.welcome-brand-logo small{display:block;margin-top:4px;font:700 8px 'DM Sans',sans-serif;letter-spacing:2px;color:#c3dfca}
+
+.welcome-brand-copy{position:relative;z-index:1}
+.welcome-pill{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:700;letter-spacing:.3px;padding:6px 11px;border-radius:999px;background:#ffffff18;border:1px solid #ffffff28;color:#def3e3;margin-bottom:18px}
+.welcome-brand-copy h1{margin:0 0 14px;font:800 clamp(28px,3.2vw,40px) Manrope,sans-serif;line-height:1.12;letter-spacing:-1.2px;color:#fff}
+.welcome-brand-copy p{margin:0;font-size:13px;line-height:1.7;color:#d6e9da;max-width:390px}
+
+.welcome-features{list-style:none;margin:0;padding:0;display:grid;gap:14px;position:relative;z-index:1}
+.welcome-features li{display:flex;align-items:flex-start;gap:12px}
+.wf-icon{width:34px;height:34px;border-radius:10px;background:#ffffff1a;display:grid;place-items:center;color:#c9f0d2;flex-shrink:0}
+.welcome-features strong{display:block;font-size:12.5px;color:#fff;margin-bottom:2px}
+.welcome-features span{font-size:11px;color:#c5dec9;line-height:1.45}
+
+.welcome-brand-foot{position:relative;z-index:1;font-size:10px;color:#b2d0b9}
+
+.welcome-form-panel{display:flex;align-items:center;justify-content:center;padding:38px 36px;background:#fff}
+.welcome-form-card{width:100%;max-width:380px}
+.welcome-form-head h2{margin:6px 0 8px;font:800 24px Manrope,sans-serif;letter-spacing:-.7px;color:#1f2e22}
+.welcome-form-head p{margin:0 0 20px;font-size:12px;line-height:1.6;color:#788477}
+.welcome-auth-tabs{margin-bottom:18px}
+.welcome-form{display:grid;gap:14px}
+.welcome-form label{display:grid;gap:6px;font-size:11px;font-weight:700;color:#4a5849}
+.welcome-form .input-with-icon input{background:transparent;color:#273529;font-size:13px}
+.pw-toggle{border:0;background:transparent;color:#869284;padding:4px;display:grid;place-items:center;border-radius:6px}
+.pw-toggle:hover{color:#2c6e49;background:#edf5ed}
+.welcome-submit-btn{width:100%;height:44px;margin-top:4px;font-size:13px}
+.welcome-submit-btn:disabled{opacity:.7;cursor:wait}
+
+.welcome-divider{display:flex;align-items:center;gap:12px;margin:18px 0 14px;color:#98a296;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px}
+.welcome-divider:before,.welcome-divider:after{content:"";flex:1;height:1px;background:#e9eee6}
+.welcome-guest-btn{width:100%;height:42px;display:flex;align-items:center;justify-content:center;font-weight:600;color:#4a5e4b}
+.welcome-guest-btn:hover{background:#f5f9f4;border-color:#c8dac8;color:#245c3c}
+
+.welcome-status-line{margin-top:18px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:10.5px;color:#7a8679;text-align:center}
+.welcome-status-line i{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.welcome-status-line i.online-dot{background:#3e9d5b}
+.welcome-status-line i.checking-dot{background:#e3b155}
+.welcome-status-line i.local-dot{background:#d79c4c}
+
+.empty-dashboard-meals{display:flex;flex-direction:column;align-items:center;text-align:center;padding:28px 14px 20px;gap:6px}
+.empty-dash-icon{width:46px;height:46px;border-radius:14px;margin-bottom:4px}
+.empty-dashboard-meals strong{font:750 13.5px Manrope,sans-serif;color:#2c3d2f}
+.empty-dashboard-meals p{margin:0;max-width:290px;font-size:11px;line-height:1.55;color:#828e80}
+
+@media(max-width:860px){
+  .welcome-auth-frame{grid-template-columns:1fr;max-width:480px}
+  .welcome-brand-panel{padding:28px 26px;gap:20px}
+  .welcome-features{display:none}
+  .welcome-brand-foot{display:none}
+  .welcome-form-panel{padding:28px 24px}
+}
+@media(max-width:480px){
+  .welcome-auth-shell{padding:12px}
+  .welcome-auth-frame{border-radius:18px}
+  .welcome-brand-panel{padding:22px 20px}
+  .welcome-brand-copy p{font-size:12px}
+  .welcome-form-panel{padding:24px 18px}
+  .welcome-form .input-with-icon input{font-size:16px}
+}
