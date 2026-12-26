@@ -4,14 +4,14 @@ SNAPIT is a full-stack AI-assisted food recognition and nutrition tracking web a
 
 ## Roadmap Status
 
-| Phase | Scope | Status |
-| --- | --- | --- |
-| **Phase 1** | Dashboard UI (green/white design system, calorie ring, macro bars, weekly chart) | Completed |
-| **Phase 2** | Functional frontend (CRUD meals, search/filters, goals, settings, localStorage) | Completed |
-| **Phase 3** | Backend development (Node.js, Express 5, MongoDB/Mongoose, REST APIs, JWT Auth) | Completed |
-| **Phase 4** | AI food recognition (image upload via `multer`, Gemini/OpenAI Vision + demo fallback) | Completed |
-| **Phase 5** | AI nutrition estimation (USDA/IFCT database, portion scaling, fiber/sugar/sodium, health score & insights) | Completed |
-| **Phase 6** | Testing and deployment | Upcoming |
+| Phase | Scope | Status | Docs |
+| --- | --- | --- | --- |
+| **Phase 1** | Dashboard UI (green/white design system, calorie ring, macro bars, weekly chart) | Completed | — |
+| **Phase 2** | Functional frontend (CRUD meals, search/filters, goals, settings, localStorage) | Completed | [README_PHASE2.md](./README_PHASE2.md) |
+| **Phase 3** | Backend development (Node.js, Express 5, MongoDB/Mongoose, REST APIs, JWT Auth) | Completed | [README_PHASE3.md](./README_PHASE3.md) |
+| **Phase 4** | AI food recognition (image upload via `multer`, Gemini/OpenAI Vision + demo fallback) | Completed | [README_PHASE4.md](./README_PHASE4.md) |
+| **Phase 5** | AI nutrition estimation & AI Coach (USDA/IFCT DB, portion scaling, micronutrients, health score, body-weight ratio chat agent) | Completed | [README_PHASE5.md](./README_PHASE5.md) |
+| **Phase 6** | Testing and deployment | Upcoming | — |
 
 ## Architecture Overview
 
