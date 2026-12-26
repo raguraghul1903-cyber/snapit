@@ -9,7 +9,9 @@ const ChatMessage = require('../models/ChatMessage');
 const { getDbState } = require('../config/db');
 const { defaultGoals, defaultSettings, buildSampleMeals } = require('../utils/token');
 
-const FALLBACK_FILE = path.join(__dirname, '..', 'data', 'dev-store.json');
+const FALLBACK_FILE = process.env.DEV_STORE_FILE
+  ? path.resolve(process.env.DEV_STORE_FILE)
+  : path.join(__dirname, '..', 'data', 'dev-store.json');
 
 const useMongo = () => getDbState().mode === 'mongodb' && mongoose.connection.readyState === 1;
 

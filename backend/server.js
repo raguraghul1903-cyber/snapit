@@ -34,6 +34,15 @@ app.use(
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true }));
 
+// Lightweight security headers (production hardening)
+app.disable('x-powered-by');
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
 // Root welcome route
 app.get('/', (_req, res) => {
   res.status(200).json({
@@ -62,7 +71,7 @@ const PORT = Number(process.env.PORT) || 5000;
 
 const startServer = async () => {
   await connectDB();
-  app.listen(PORT, () => {
+  const server = app.listen(PORT, () => {
     const db = getDbState();
     const ai = getAiStatus();
     console.log('------------------------------------------------');
@@ -71,6 +80,16 @@ const startServer = async () => {
     console.log(`AI provider   : ${ai.provider} (${ai.mode})`);
     console.log('------------------------------------------------');
   });
+
+  const shutdown = (signal) => {
+    console.log(`\n[SERVER] ${signal} received. Shutting down gracefully...`);
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(1), 5000).unref();
+  };
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+
+  return server;
 };
 
 if (require.main === module) {

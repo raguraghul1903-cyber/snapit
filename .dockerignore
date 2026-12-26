@@ -1,0 +1,11 @@
+node_modules
+backend/node_modules
+dist
+.git
+.env
+backend/.env
+backend/data/dev-store.json
+*.log
+.vscode
+.idea
+README*.md

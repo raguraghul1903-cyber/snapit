@@ -1,4 +1,4 @@
-# SNAPIT — Smart Nutrition Tracker (Phases 1–5 Complete)
+# SNAPIT — Smart Nutrition Tracker (Phases 1–6 Complete)
 
 SNAPIT is a full-stack AI-assisted food recognition and nutrition tracking web application built with **React + Vite**, **Node.js + Express 5**, **MongoDB + Mongoose**, **JWT authentication**, and **AI vision & nutrition estimation**.
 
@@ -11,7 +11,7 @@ SNAPIT is a full-stack AI-assisted food recognition and nutrition tracking web a
 | **Phase 3** | Backend development (Node.js, Express 5, MongoDB/Mongoose, REST APIs, JWT Auth) | Completed | [README_PHASE3.md](./README_PHASE3.md) |
 | **Phase 4** | AI food recognition (image upload via `multer`, Gemini/OpenAI Vision + demo fallback) | Completed | [README_PHASE4.md](./README_PHASE4.md) |
 | **Phase 5** | AI nutrition estimation & AI Coach (USDA/IFCT DB, portion scaling, micronutrients, health score, body-weight ratio chat agent) | Completed | [README_PHASE5.md](./README_PHASE5.md) |
-| **Phase 6** | Testing and deployment | Upcoming | — |
+| **Phase 6** | Testing and deployment (unit/API tests, GitHub Actions CI, Docker, Render, Vercel) | Completed | [README_PHASE6.md](./README_PHASE6.md) |
 
 ## Architecture Overview
 
