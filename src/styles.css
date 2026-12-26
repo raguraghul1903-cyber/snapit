@@ -254,3 +254,169 @@
 
 @media(max-width:950px){.coach-metrics-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:680px){.coach-starter-grid{grid-template-columns:1fr}.coach-header{flex-direction:column;align-items:flex-start}.coach-messages,.coach-header,.coach-diet-bar,.coach-composer{padding-left:14px;padding-right:14px}.coach-chat-card{min-height:520px;max-height:none}}
+
+/* =====================================================================
+   RESPONSIVE POLISH PASS — Desktop, Laptop, Tablet, Mobile & Small Phone
+   ===================================================================== */
+html,body{overflow-x:hidden;width:100%}
+img,svg{max-width:100%}
+.main-content{min-width:0;width:auto}
+.page-wrap{width:100%;min-width:0}
+.sidebar{height:100vh;height:100dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.topbar{position:sticky;top:0;z-index:12;backdrop-filter:blur(8px);background:#fbfcf9ee;gap:12px}
+.breadcrumb{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-actions{flex-shrink:0}
+.auth-top-btn{white-space:nowrap}
+.welcome-row{gap:16px;flex-wrap:wrap}
+.welcome-row h1{font-size:clamp(21px,2.2vw,28px);line-height:1.22}
+.calorie-main>div:first-child strong{font-size:clamp(30px,3vw,39px)}
+.card-heading{gap:10px}
+.section-heading{gap:10px;flex-wrap:wrap}
+.meal-detail{flex-wrap:wrap;white-space:normal;line-height:1.45}
+.meal-info{overflow-wrap:anywhere}
+.meal-title-line strong{overflow-wrap:anywhere}
+.combo-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.coach-chat-card{min-height:480px;max-height:min(76dvh,760px)}
+.coach-msg.assistant .coach-msg-body{flex:1;max-width:min(100%,780px)}
+.coach-diet-bar{overflow:hidden}
+.coach-diet-pills{max-width:100%}
+.scanner-page-grid>*,.stats-grid>*,.content-grid>*,.nutrition-grid>*,.nutrition-summary-grid>*,.coach-metrics-strip>*{min-width:0}
+.modal-backdrop{overflow-y:auto;-webkit-overflow-scrolling:touch}
+.add-modal{max-height:calc(100dvh - 28px);overflow-y:auto}
+.row-more{width:34px;height:34px;border-radius:8px;flex-shrink:0}
+.row-more:hover{background:#f2f5ef;color:#2f593b}
+.help-card p{overflow-wrap:anywhere}
+.profile-text{min-width:0}
+.profile-text strong,.profile-text span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Laptop / Compact Desktop (<= 1180px) */
+@media(max-width:1180px){
+  .coach-metrics-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .scanner-page-grid{grid-template-columns:minmax(0,1.4fr) minmax(220px,.85fr)}
+  .meal-nutrition{min-width:96px}
+}
+
+/* Tablet (<= 950px) */
+@media(max-width:950px){
+  .topbar{padding:0 20px;height:68px}
+  .date-pill{font-size:0;padding:0;width:36px;height:36px;justify-content:center}
+  .date-pill .date-dot{width:7px;height:7px}
+  .page-wrap{padding:24px 20px 20px}
+  .content-grid{grid-template-columns:1fr;gap:16px}
+  .meal-nutrition{display:grid}
+  .nutrition-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .scanner-page-grid{grid-template-columns:1fr}
+  .scanner-info-card{order:2}
+  .coach-chat-card{min-height:520px;max-height:none}
+  .coach-messages{max-height:60dvh;min-height:300px}
+  .tip-banner{flex-wrap:wrap}
+}
+
+/* Mobile (<= 680px) */
+@media(max-width:680px){
+  .topbar{height:60px;padding:0 14px;gap:8px}
+  .mobile-menu{flex-shrink:0}
+  .breadcrumb{font-size:11px;gap:5px}
+  .top-actions{gap:7px}
+  .date-pill{display:none}
+  .auth-top-btn{padding:7px 10px;font-size:11px}
+  .page-wrap{padding:18px 14px 18px}
+  .welcome-row{align-items:center;margin-bottom:18px;gap:12px}
+  .welcome-row>div{flex:1;min-width:190px}
+  .welcome-row>.primary-btn{font-size:11px;padding:10px 13px;white-space:nowrap}
+  .welcome-row>.primary-btn svg{width:16px;height:16px}
+  .stats-grid{grid-template-columns:1fr;gap:12px;margin-bottom:12px}
+  .calorie-card,.macro-card,.meals-card,.weekly-card,.scanner-card,.scanner-workspace,.scanner-history-card,.scanner-info-card{padding:16px}
+  .calorie-main{gap:12px;margin:14px 0 12px}
+  .calorie-ring{width:76px;height:76px;flex-shrink:0}
+  .macro-total-row strong{font-size:20px}
+  .meal-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:10px;padding:12px 0}
+  .meal-row .meal-nutrition{grid-column:2 / 3;text-align:left;display:flex;align-items:baseline;gap:8px;margin-top:2px;min-width:0}
+  .meal-row .meal-actions-wrap{grid-column:3 / 4;grid-row:1 / 3;align-self:center}
+  .row-more{display:grid!important;width:36px;height:36px}
+  .meal-detail{font-size:10px;margin-top:4px;gap:4px}
+  .meal-title-line strong{font-size:12px}
+  .chart{gap:8px}
+  .tip-banner{padding:14px;gap:10px}
+  .tip-banner button{margin-left:auto}
+  .page-wrap footer{flex-direction:column;align-items:flex-start;gap:6px;padding:18px 2px 6px}
+  .footer-status{margin-left:0;width:auto}
+
+  /* Forms, Inputs & Modals (prevent iOS zoom & keep touch-friendly) */
+  .add-modal input,.add-modal select,.settings-card input,.settings-card select,.hint-field input,.scan-edit-row input,.scan-edit-row select,.text-estimator-form textarea,.coach-composer textarea,.meal-search input,.filter-select input{font-size:16px}
+  .modal-backdrop{padding:10px;align-items:end}
+  .add-modal,.wide-modal,.auth-modal{width:100%;max-height:calc(100dvh - 20px);padding:20px 16px;border-radius:16px}
+  .modal-actions{flex-wrap:wrap-reverse}
+  .modal-actions>*{flex:1;min-width:120px}
+  .auth-actions{flex-direction:column-reverse}
+  .auth-actions>*{width:100%}
+
+  /* Food Scanner */
+  .scanner-mode-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .scanner-mode-tabs button{justify-content:center;padding:10px 8px}
+  .upload-zone{min-height:170px;padding:20px 14px}
+  .preview-actions{width:100%;display:grid;grid-template-columns:1fr 1fr}
+  .scan-action{width:100%}
+  .scan-result{padding:14px}
+  .scan-result-top{flex-wrap:wrap;align-items:center}
+  .scan-edit-row{grid-template-columns:1fr}
+  .portion-bar{flex-direction:column;align-items:flex-start;gap:8px}
+  .portion-chips{width:100%;display:grid;grid-template-columns:repeat(4,1fr)}
+  .portion-chips button{padding:8px 0}
+  .micro-strip{gap:8px 14px;font-size:11px}
+  .detected-item-row{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}
+  .detected-item-macros{grid-column:1 / 2;text-align:left;display:flex;align-items:baseline;gap:8px}
+  .detected-item-row .mini-icon-btn{grid-column:2 / 3;grid-row:1 / 3;width:36px;height:36px}
+  .scan-history-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px}
+  .scan-history-row .meal-nutrition{display:grid;text-align:right;min-width:0}
+  .inline-alert.info{flex-direction:column;align-items:flex-start;gap:6px}
+  .scan-result>.primary-btn{width:100%}
+
+  /* AI Nutrition Coach */
+  .coach-metrics-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .coach-stat{padding:12px;gap:10px}
+  .coach-stat .metric-icon{width:34px;height:34px;flex-shrink:0}
+  .coach-stat strong{font-size:16px}
+  .coach-chat-card{min-height:460px;max-height:none}
+  .coach-header{padding:14px;gap:10px}
+  .coach-header-actions{width:100%;justify-content:space-between}
+  .coach-diet-bar{padding:10px 14px}
+  .coach-diet-pills{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .coach-diet-pills::-webkit-scrollbar{display:none}
+  .coach-diet-pills button{flex-shrink:0;padding:7px 12px}
+  .coach-guest-bar{margin:10px 14px 0}
+  .coach-messages{padding:14px;gap:14px;max-height:none;min-height:280px}
+  .coach-welcome{padding:14px 4px}
+  .coach-starter-grid{grid-template-columns:1fr}
+  .coach-msg-body{max-width:calc(100% - 40px)}
+  .coach-msg.user .coach-msg-body{max-width:88%}
+  .coach-bubble{padding:11px 13px;font-size:13px}
+  .combo-grid{grid-template-columns:1fr}
+  .coach-error{margin:0 14px 8px}
+  .coach-composer{padding:10px 12px;gap:8px}
+  .coach-send-btn{padding:0 14px}
+  .coach-send-btn svg{margin:0}
+}
+
+/* Small Phones (<= 420px) */
+@media(max-width:420px){
+  .coach-metrics-strip{grid-template-columns:1fr}
+  .nutrition-summary-grid{grid-template-columns:1fr}
+  .welcome-row>.primary-btn{width:100%;justify-content:center}
+  .goal-line{flex-direction:column;align-items:flex-start;gap:4px}
+  .chart-caption{flex-direction:column;align-items:flex-start;gap:4px}
+  .macro-legend{flex-wrap:wrap;gap:8px 12px}
+  .scan-macro-grid{grid-template-columns:repeat(2,1fr)}
+  .breadcrumb{max-width:140px}
+  .breadcrumb strong{overflow:hidden;text-overflow:ellipsis}
+  .coach-msg-avatar{display:none}
+  .coach-msg-body{max-width:100%}
+  .coach-send-btn{font-size:0;width:44px;padding:0;justify-content:center}
+  .coach-send-btn svg{width:18px;height:18px}
+}
+
+/* Landscape Short Viewports */
+@media(max-height:560px) and (max-width:950px){
+  .coach-messages{max-height:none}
+  .modal-backdrop{align-items:start}
+}
